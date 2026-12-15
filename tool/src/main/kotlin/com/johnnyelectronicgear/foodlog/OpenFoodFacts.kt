@@ -22,12 +22,14 @@ import kotlinx.serialization.json.doubleOrNull
  * Food search on Open Food Facts (openfoodfacts.org), a free, open food database.
  *
  * PRIVACY: this is the only code in the tool that uses the internet. It runs only when you tap
- * "Search Open Food Facts", and sends only the words you searched for (plus a User-Agent naming
- * this tool, which Open Food Facts asks every app to send). Nothing about you or your log is sent.
+ * "Search Open Food Facts" (sends only the words you searched for) or scan a barcode that isn't
+ * among your saved foods (sends only the barcode number), plus a User-Agent naming this tool,
+ * which Open Food Facts asks every app to send. Nothing about you or your log is sent.
  */
 object OpenFoodFacts {
 
     private const val SEARCH_URL = "https://search.openfoodfacts.org/search"
+    private const val PRODUCT_URL = "https://world.openfoodfacts.org/api/v2/product"
     private const val USER_AGENT =
         "FoodLogLightPhoneTool/$CAL_VERSION (+https://github.com/johnnyelectronicgear-glitch/food-log)"
     private const val FIELDS =
@@ -46,14 +48,25 @@ object OpenFoodFacts {
         }
     }
 
-    /** A food as Open Food Facts describes it, already converted to what the tool needs. */
+    /**
+     * A food as Open Food Facts describes it, already converted to what the tool needs:
+     * what 100 g (or 100 ml) contains, plus the package's serving size when it has one.
+     */
     data class Product(
         val code: String,
         val name: String,
         val brand: String,
+        val baseUnit: String,
+        val per100: Nutrients,
         val servings: List<Serving>,
     ) {
-        val firstServing: Serving get() = servings.first()
+        fun toFood(id: Long) = Food(
+            id = id, name = name, brand = brand, code = code, servings = servings,
+            baseUnit = baseUnit, per100 = per100,
+        )
+
+        /** what the list shows: the package serving, or 100 g */
+        val firstServing: Serving get() = toFood(0).portions().first()
     }
 
     /**
@@ -68,6 +81,33 @@ object OpenFoodFacts {
             if (!us.isNullOrEmpty()) return us
         }
         return fetch(searchUrl(words))
+    }
+
+    /**
+     * Looks up one product by its barcode. Sends only the barcode number. Returns null when
+     * Open Food Facts doesn't know it (or it has no calories listed); throws [IOException]
+     * when Open Food Facts can't be reached.
+     */
+    suspend fun lookupBarcode(barcode: String): Product? {
+        val digits = barcode.filter { it.isDigit() }
+        if (digits.isEmpty()) return null
+        val response = try {
+            client.get(productUrl(digits)) { header(HttpHeaders.UserAgent, USER_AGENT) }
+        } catch (e: Exception) {
+            throw IOException("Could not reach Open Food Facts", e)
+        }
+        if (response.status.value == 404) return null
+        if (!response.status.isSuccess()) throw IOException("Open Food Facts answered ${response.status.value}")
+        return parseProductResponse(response.bodyAsText(), digits)
+    }
+
+    fun productUrl(barcode: String) = "$PRODUCT_URL/$barcode.json?fields=${enc(FIELDS)}"
+
+    /** Reads {"status": 1, "product": {...}}; null when the product isn't found. */
+    fun parseProductResponse(body: String, barcode: String): Product? {
+        val root = json.parseToJsonElement(body) as? JsonObject ?: return null
+        val product = root["product"] as? JsonObject ?: return null
+        return parseProduct(product)?.let { if (it.code.isBlank()) it.copy(code = barcode) else it }
     }
 
     private suspend fun fetch(url: String): List<Product> {
@@ -119,12 +159,12 @@ object OpenFoodFacts {
                 // "1 cup", "2 cookies": add the weight
                 else -> "$sizeText (${servingQty.trimmed()} $unit)"
             }
-            servings += Serving(label, per100 * (servingQty / 100.0))
+            servings += Serving(label, per100 * (servingQty / 100.0), grams = servingQty)
         }
-        servings += Serving("100 $unit", per100)
-        servings += Serving(if (liquid) ML_SERVING else GRAM_SERVING, per100 * 0.01)
-
-        return Product(code = p.str("code").orEmpty(), name = name, brand = brand, servings = servings)
+        return Product(
+            code = p.str("code").orEmpty(), name = name, brand = brand,
+            baseUnit = unit, per100 = per100, servings = servings,
+        )
     }
 
     private fun per100(n: JsonObject): Nutrients? {

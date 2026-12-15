@@ -35,7 +35,10 @@ class CalRepository private constructor(
     val data: StateFlow<CalData> = _data.asStateFlow()
 
     private fun load(): CalData = try {
-        if (file.exists()) json.decodeFromString(CalData.serializer(), file.readText()) else CalData()
+        if (file.exists()) {
+            json.decodeFromString(CalData.serializer(), file.readText())
+                .let { d -> d.copy(foods = d.foods.map { it.migrated() }) }
+        } else CalData()
     } catch (e: Exception) {
         Log.e(TAG, "Could not read saved data, keeping a backup and starting fresh", e)
         file.copyTo(File(file.parentFile, "$FILE_NAME.broken"), overwrite = true)
@@ -103,12 +106,23 @@ class CalRepository private constructor(
 
     // ── foods ────────────────────────────────────────────────────────
 
-    /** saves a food you typed in and returns its id */
-    fun addFood(name: String, brand: String, serving: Serving): Long {
+    /**
+     * saves a food you typed in and returns its id. With [servingGrams] (the serving's weight in
+     * grams) the food also converts to g / oz / lb / kg.
+     */
+    fun addFood(name: String, brand: String, serving: Serving, servingGrams: Double? = null, code: String = ""): Long {
         var id = 0L
         update { d ->
             id = d.nextId
-            d.copy(foods = d.foods + Food(id, name, brand, servings = listOf(serving)), nextId = d.nextId + 1)
+            val food = if (servingGrams != null && servingGrams > 0) {
+                Food(
+                    id, name, brand, code, servings = listOf(serving.copy(grams = servingGrams)),
+                    baseUnit = "g", per100 = serving.nutrients * (100.0 / servingGrams),
+                )
+            } else {
+                Food(id, name, brand, code, servings = listOf(serving))
+            }
+            d.copy(foods = d.foods + food, nextId = d.nextId + 1)
         }
         return id
     }
@@ -117,22 +131,55 @@ class CalRepository private constructor(
     fun saveOnlineFood(product: OpenFoodFacts.Product): Long {
         var id = 0L
         update { d ->
-            val existing = d.foods.find { product.code.isNotBlank() && it.code == product.code }
+            val existing = d.foods.find { product.code.isNotBlank() && sameBarcode(it.code, product.code) }
             if (existing != null) {
                 id = existing.id
+                // keep servings you added yourself, refresh the rest
+                val own = existing.servings.filter { s -> product.servings.none { it.label == s.label } }
                 d.copy(
                     foods = d.foods.map {
-                        if (it.id == existing.id) it.copy(name = product.name, brand = product.brand, servings = product.servings)
-                        else it
+                        if (it.id != existing.id) it
+                        else it.copy(
+                            name = product.name, brand = product.brand, baseUnit = product.baseUnit,
+                            per100 = product.per100, servings = product.servings + own,
+                        )
                     },
                 )
             } else {
                 id = d.nextId
-                val food = Food(id, product.name, product.brand, product.code, product.servings)
-                d.copy(foods = d.foods + food, nextId = d.nextId + 1)
+                d.copy(foods = d.foods + product.toFood(id), nextId = d.nextId + 1)
             }
         }
         return id
+    }
+
+    /** a saved food with this barcode, if any */
+    fun foodByBarcode(code: String): Food? =
+        _data.value.foods.find { it.code.isNotBlank() && sameBarcode(it.code, code) }
+
+    /**
+     * Adds your own serving to a food, e.g. "1 cup" = 140 g, and returns it. Foods without a
+     * known weight take [servings] of their first serving instead of grams.
+     */
+    fun addCustomServing(foodId: Long, name: String, grams: Double?, servings: Double?): Serving? {
+        val food = _data.value.food(foodId) ?: return null
+        val base = food.per100
+        val serving = when {
+            base != null && grams != null && grams > 0 ->
+                Serving("1 $name (${grams.trimmed()} ${food.baseUnit})", base * (grams / 100.0), grams = grams)
+            servings != null && servings > 0 && food.servings.isNotEmpty() -> {
+                val first = food.servings.first()
+                Serving("1 $name (${servings.trimmed()} × ${first.label})", first.nutrients * servings)
+            }
+            else -> return null
+        }
+        updateFood(foodId) { f -> f.copy(servings = f.servings.filterNot { it.label == serving.label } + serving) }
+        return serving
+    }
+
+    /** removes one of your servings from a food (built-in units can't be removed) */
+    fun deleteServing(foodId: Long, label: String) = updateFood(foodId) { f ->
+        f.copy(servings = f.servings.filterNot { it.label == label })
     }
 
     fun toggleFavorite(foodId: Long) = updateFood(foodId) { it.copy(favorite = !it.favorite) }
@@ -164,7 +211,9 @@ class CalRepository private constructor(
         )
         d.copy(
             entries = d.entries + entry,
-            foods = d.foods.map { if (it.id == food.id) it.copy(lastUsed = System.currentTimeMillis()) else it },
+            foods = d.foods.map {
+                if (it.id == food.id) it.copy(lastUsed = System.currentTimeMillis(), lastServing = serving.label) else it
+            },
             nextId = d.nextId + 1,
         )
     }
@@ -200,6 +249,9 @@ class CalRepository private constructor(
     fun deleteWeight(entryId: Long) = update { d -> d.copy(weights = d.weights.filterNot { it.id == entryId }) }
 
     companion object {
+        /** "0012345678905" and "012345678905" are the same product (EAN-13 vs UPC-A) */
+        fun sameBarcode(a: String, b: String) = a.trimStart('0') == b.trimStart('0') && a.trimStart('0').isNotEmpty()
+
         private const val TAG = "CalRepository"
         private const val FILE_NAME = "foodlog-data.json"
 

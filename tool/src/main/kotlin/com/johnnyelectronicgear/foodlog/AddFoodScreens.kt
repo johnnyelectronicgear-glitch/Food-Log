@@ -19,12 +19,12 @@ import kotlinx.coroutines.withContext
 /** One food as a list row: name, then brand · first serving · calories. */
 @Composable
 fun FoodRow(food: Food, onClick: () -> Unit) {
-    val serving = food.servings.firstOrNull()
+    val serving = food.defaultPortion()
     ListRow(
         title = (if (food.favorite) "★ " else "") + food.name,
         detail = listOfNotNull(
             food.brand.takeIf { it.isNotBlank() },
-            serving?.let { "${it.label} · ${kcal(it.nutrients.kcal)} kcal" },
+            serving?.let { "${amountLabel(Units.defaultAmount(it), it)} · ${kcal(it.nutrients.kcal * Units.defaultAmount(it))} kcal" },
         ).joinToString(" · "),
         onClick = onClick,
     )
@@ -74,6 +74,11 @@ class AddFoodScreen(
             FieldRow("Meal", meal.label, "") {
                 chooseOption("Meal", Meal.entries.map { it.label }) { meal = Meal.entries[it] }
             }
+            ListRow(
+                title = "Scan barcode",
+                detail = "Checks your saved foods, then Open Food Facts (sends only the barcode number)",
+                onClick = { scan() },
+            )
             FieldRow("Search", query, "food name") {
                 askText("Search foods", query) { query = it }
             }
@@ -116,6 +121,23 @@ class AddFoodScreen(
                 )
             }
         }
+    }
+
+    private fun scan() {
+        navigateTo(
+            screenFactory = { ScanScreen(it) },
+            resultCallback = { code ->
+                val saved = repo.foodByBarcode(code)
+                if (saved != null) {
+                    open(saved)
+                } else {
+                    navigateTo(
+                        screenFactory = { BarcodeScreen(it, code, date, meal) },
+                        resultCallback = { added -> if (added) goBack(true) },
+                    )
+                }
+            },
+        )
     }
 
     private fun open(food: Food) {
@@ -172,7 +194,7 @@ class OnlineResultsScreen(
                             title = p.name,
                             detail = listOfNotNull(
                                 p.brand.takeIf { it.isNotBlank() },
-                                "${s.label} · ${kcal(s.nutrients.kcal)} kcal",
+                                "${amountLabel(Units.defaultAmount(s), s)} · ${kcal(s.nutrients.kcal * Units.defaultAmount(s))} kcal",
                             ).joinToString(" · "),
                             onClick = { pick(p) },
                         )
@@ -198,11 +220,14 @@ class ManualFoodScreen(
     initialName: String,
     private val date: String,
     private val meal: Meal,
+    /** barcode of a scanned product Open Food Facts didn't know, so the next scan finds it */
+    private val code: String = "",
 ) : CalScreen<Boolean>(sealedActivity) {
 
     private var name by mutableStateOf(initialName.replaceFirstChar { it.uppercase() })
     private var brand by mutableStateOf("")
     private var serving by mutableStateOf("1 serving")
+    private var servingGrams by mutableStateOf<Double?>(null)
     private var calories by mutableStateOf<Double?>(null)
     private var protein by mutableStateOf<Double?>(null)
     private var carbs by mutableStateOf<Double?>(null)
@@ -222,13 +247,20 @@ class ManualFoodScreen(
         ) {
             FieldRow("Name", name, "e.g. Oatmeal") { askText("Name", name) { name = it } }
             FieldRow("Brand", brand, "optional") { askText("Brand", brand) { brand = it } }
+            if (code.isNotBlank()) EmptyNote("Barcode $code will be saved with this food.")
             FieldRow("Serving", serving, "e.g. 1 cup") { askText("Serving", serving, autoCapitalize = false) { serving = it } }
+            FieldRow("Weighs", servingGrams?.let { "${it.trimmed()} g" }.orEmpty(), "grams, optional") {
+                askNumber("Serving weight in grams (on the label)", servingGrams) { servingGrams = it.takeIf { g -> g > 0 } }
+            }
             SectionLabel("In one serving")
             FieldRow("Calories", calories?.trimmed().orEmpty(), "kcal") { askNumber("Calories", calories) { calories = it } }
             FieldRow("Protein", protein?.trimmed().orEmpty(), "grams") { askNumber("Protein (g)", protein) { protein = it } }
             FieldRow("Carbs", carbs?.trimmed().orEmpty(), "grams") { askNumber("Carbs (g)", carbs) { carbs = it } }
             FieldRow("Fat", fat?.trimmed().orEmpty(), "grams") { askNumber("Fat (g)", fat) { fat = it } }
-            EmptyNote("Saved on your phone so you can pick it again later.")
+            EmptyNote(
+                "Saved on your phone so you can pick it again later. With the serving weight, " +
+                    "you can also log it in g, oz, lb or kg.",
+            )
         }
     }
 
@@ -246,6 +278,8 @@ class ManualFoodScreen(
                 serving.ifBlank { "1 serving" },
                 Nutrients(kcal, protein ?: 0.0, carbs ?: 0.0, fat ?: 0.0),
             ),
+            servingGrams = servingGrams,
+            code = code,
         )
         savedId = foodId
         navigateTo(

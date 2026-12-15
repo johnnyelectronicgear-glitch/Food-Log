@@ -45,9 +45,18 @@ data class Nutrients(
     fun macrosLine(): String = "P ${grams(protein)} · C ${grams(carbs)} · F ${grams(fat)}"
 }
 
-/** One way to measure a food, e.g. "1 cup (240 g)", with what that amount contains. */
+/**
+ * One way to measure a food, e.g. "1 cup (240 g)", with what one of it contains. [grams] is its
+ * size in the food's base unit (grams, or ml for drinks) when known. [isUnit] marks plain
+ * measuring units ("g", "oz", "cup"...), which read as "150 g" instead of "2 × 1 cup".
+ */
 @Serializable
-data class Serving(val label: String, val nutrients: Nutrients)
+data class Serving(
+    val label: String,
+    val nutrients: Nutrients,
+    val grams: Double? = null,
+    val isUnit: Boolean = false,
+)
 
 @Serializable
 data class Food(
@@ -60,8 +69,64 @@ data class Food(
     val favorite: Boolean = false,
     /** epoch millis of the last time it was logged; 0 = never */
     val lastUsed: Long = 0,
+    /** "g" or "ml" when [per100] is known, so the food converts between units; "" otherwise */
+    val baseUnit: String = "",
+    /** what 100 g (or 100 ml) contains, when known */
+    val per100: Nutrients? = null,
+    /** label of the serving or unit used last time, offered first next time */
+    val lastServing: String = "",
 ) {
     val displayName: String get() = if (brand.isBlank()) name else "$name · $brand"
+
+    /** every way to measure this food: its named servings, then g/oz/lb/kg (or ml/fl oz/cup...) */
+    fun portions(): List<Serving> {
+        val base = per100 ?: return servings
+        val units = Units.forBase(baseUnit).map { (unit, size) ->
+            Serving(unit, base * (size / 100.0), grams = size, isUnit = true)
+        }
+        return servings + units
+    }
+
+    /** the portion to start with: the one used last time, else the first named serving */
+    fun defaultPortion(): Serving? = portions().let { all -> all.find { it.label == lastServing } ?: all.firstOrNull() }
+}
+
+/** Measuring units and their size in grams (weight) or ml (volume). */
+object Units {
+    val WEIGHT = listOf("g" to 1.0, "oz" to 28.349523125, "lb" to 453.59237, "kg" to 1000.0)
+    val VOLUME = listOf(
+        "ml" to 1.0, "fl oz" to 29.5735295625, "cup" to 236.5882365,
+        "tbsp" to 14.78676478125, "tsp" to 4.92892159375, "L" to 1000.0,
+    )
+
+    fun forBase(baseUnit: String) = if (baseUnit == "ml") VOLUME else WEIGHT
+
+    fun isUnitLabel(label: String) = (WEIGHT + VOLUME).any { it.first == label }
+
+    /** how much the – / + buttons change the amount */
+    fun step(s: Serving): Double = when {
+        s.isUnit && (s.label == "g" || s.label == "ml") -> 10.0
+        s.isUnit && (s.label == "kg" || s.label == "L") -> 0.1
+        s.isUnit && s.label == "tsp" -> 1.0
+        else -> 0.5
+    }
+
+    /** the amount to start at when picking a portion */
+    fun defaultAmount(s: Serving): Double = if (s.isUnit && (s.label == "g" || s.label == "ml")) 100.0 else 1.0
+
+    /**
+     * Keeps the same amount of food when switching portion, e.g. 2 oz -> 56.7 g. Falls back to
+     * the new portion's default when either size is unknown.
+     */
+    fun convert(quantity: Double, from: Serving, to: Serving): Double {
+        val a = from.grams
+        val b = to.grams
+        if (a == null || b == null || b <= 0) return defaultAmount(to)
+        val raw = quantity * a / b
+        val decimals = if (raw >= 100) 0 else if (raw >= 10) 1 else 2
+        val f = Math.pow(10.0, decimals.toDouble())
+        return (Math.round(raw * f) / f).takeIf { it > 0 } ?: defaultAmount(to)
+    }
 }
 
 @Serializable
@@ -103,7 +168,7 @@ data class FoodEntry(
 ) {
     val total: Nutrients get() = serving.nutrients * quantity
 
-    fun amountLabel(): String = amountLabel(quantity, serving.label)
+    fun amountLabel(): String = amountLabel(quantity, serving)
 }
 
 @Serializable
@@ -162,14 +227,30 @@ fun String.toNumberOrNull(): Double? = trim().replace(',', '.').toDoubleOrNull()
 
 fun plural(n: Int, word: String) = "$n $word${if (n == 1) "" else "s"}"
 
-/** (2, "1 cup") -> "2 × 1 cup"; (150, "1 g") -> "150 g"; (1, "1 serving") -> "1 serving" */
-fun amountLabel(quantity: Double, servingLabel: String): String = when {
-    servingLabel == GRAM_SERVING -> "${quantity.trimmed()} g"
-    servingLabel == ML_SERVING -> "${quantity.trimmed()} ml"
-    quantity == 1.0 -> servingLabel
-    else -> "${quantity.trimmed()} × $servingLabel"
+/** (2, "1 cup") -> "2 × 1 cup"; (150, unit "g") -> "150 g"; (1, "1 serving") -> "1 serving" */
+fun amountLabel(quantity: Double, serving: Serving): String = when {
+    serving.isUnit -> "${quantity.trimmed()} ${serving.label}"
+    // v0.1 stored grams as a "1 g" serving
+    serving.label == "1 g" -> "${quantity.trimmed()} g"
+    serving.label == "1 ml" -> "${quantity.trimmed()} ml"
+    quantity == 1.0 -> serving.label
+    else -> "${quantity.trimmed()} × ${serving.label}"
 }
 
-/** serving labels that mean "the quantity is a weight in grams / a volume in ml" */
-const val GRAM_SERVING = "1 g"
-const val ML_SERVING = "1 ml"
+/**
+ * Brings a food saved by v0.1 up to date: v0.1 kept Open Food Facts foods as "100 g" and "1 g"
+ * servings; now what 100 g contains is stored once and every unit is worked out from it.
+ */
+fun Food.migrated(): Food {
+    if (per100 != null) return this
+    val hundred = servings.find { it.label == "100 g" || it.label == "100 ml" } ?: return this
+    val unit = if (hundred.label == "100 ml") "ml" else "g"
+    val base = hundred.nutrients
+    val named = servings
+        .filterNot { it.label in setOf("100 g", "100 ml", "1 g", "1 ml") }
+        .map { s ->
+            if (s.grams != null || base.kcal <= 0) s
+            else s.copy(grams = (s.nutrients.kcal / base.kcal * 100.0).let { Math.round(it * 10) / 10.0 })
+        }
+    return copy(servings = named, baseUnit = unit, per100 = base)
+}

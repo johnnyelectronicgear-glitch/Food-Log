@@ -8,11 +8,17 @@ tool's code lives in [`tool/`](tool) (`tool/src/main/kotlin/com/johnnyelectronic
 
 - **Home: today at a glance.** Calories eaten vs. your goal, calories left, protein / carbs / fat
   vs. goals, and what you've logged per meal. **ADD FOOD** is one tap away.
-- **Add food.** Your favorites (★) and recent foods come first and work offline. Type a search to
-  filter them. **Search Open Food Facts** looks the food up online; **Enter manually** lets you
-  type in calories and macros yourself. Every food you use is saved on the phone.
-- **Amount.** Pick a serving (e.g. "1 serving (170 g)", "100 g", or grams), the amount (– / + or
-  type it), and the meal. The meal is preselected by time of day.
+- **Add food.** **Scan barcode** checks your saved foods, then Open Food Facts. Your favorites (★)
+  and recent foods come first and work offline. Type a search to filter them. **Search Open Food
+  Facts** looks the food up online; **Enter manually** lets you type in calories and macros
+  yourself (add the serving weight to unlock unit conversion). Every food you use is saved on the
+  phone, and a barcode Open Food Facts doesn't know is saved with the food you type in.
+- **Amount.** Set the amount (– / + or type it), the serving or unit, and the meal. The meal is
+  preselected by time of day.
+- **Units.** Any food with a known weight converts between its servings and g, oz, lb and kg
+  (drinks: ml, fl oz, cup, tbsp, tsp, L); switching unit keeps the same amount of food. Cups and
+  spoons of solid foods depend on the food, so add them once per food ("1 cup = 140 g") with
+  **+ Add a serving or unit**. Each food remembers the unit you used last.
 - **Daily log.** One day at a time, grouped by Breakfast / Lunch / Dinner / Snacks. Step back
   through earlier days; tap an item to change its amount, serving or meal, or delete it.
 - **Goals & settings.** Daily calories, protein, carbs and fat, set by hand. Weight unit (lb / kg)
@@ -25,11 +31,18 @@ tool's code lives in [`tool/`](tool) (`tool/src/main/kotlin/com/johnnyelectronic
 
 ## Privacy: what leaves the phone
 
-Everything you log is stored only on the phone. The tool uses the internet for exactly one
-thing: when you tap **Search Open Food Facts**, the words you searched for are sent to
-[Open Food Facts](https://world.openfoodfacts.org) (`search.openfoodfacts.org`), along with a
-User-Agent naming this tool, which Open Food Facts asks every app to send. Nothing about you or
-your log is sent, and there are no accounts, ads, analytics or tracking.
+Everything you log is stored only on the phone. The tool goes online in exactly two cases:
+
+- When you tap **Search Open Food Facts**, the words you searched for are sent to
+  [Open Food Facts](https://world.openfoodfacts.org) (`search.openfoodfacts.org`).
+- When you scan a barcode that isn't among your saved foods, the barcode number is sent to
+  Open Food Facts (`world.openfoodfacts.org`).
+
+Both send a User-Agent naming this tool, which Open Food Facts asks every app to send. Nothing
+about you or your log is sent, and there are no accounts, ads, analytics or tracking.
+
+The camera is used only while the barcode scanner is open. The barcode is read on the phone
+(by the scanner built into Light's SDK); camera images are never saved or sent.
 
 ## Installing a build on your Light Phone III
 
@@ -59,8 +72,10 @@ Each new version:
   `calories`, `protein_g`, `carbs_g`, `fat_g`. Calories and macros are the row's totals. Only
   `date` and `food` are required. Rows already in the log are skipped.
 - `weight.csv`: `date`, `weight`, `unit` (`lb` or `kg`). Days that already have a weight are skipped.
-- `foods.csv`: `food`, `brand`, `code`, `serving`, `calories`, `protein_g`, `carbs_g`, `fat_g`,
-  `favorite` (`yes` / `no`), one row per serving, values per one serving.
+- `foods.csv`: `food`, `brand`, `code`, `serving`, `grams`, `calories`, `protein_g`, `carbs_g`,
+  `fat_g`, `favorite` (`yes` / `no`), one row per serving, values per one serving. `grams` is the
+  serving's weight (ml for drinks) when known. A row with serving `100 g` (or `100 ml`) gives
+  what 100 g contains, which lets the food convert between units.
 
 Column order doesn't matter, and column names aren't case-sensitive.
 

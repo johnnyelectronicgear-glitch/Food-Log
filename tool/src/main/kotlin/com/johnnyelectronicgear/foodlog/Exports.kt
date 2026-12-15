@@ -11,7 +11,9 @@ object Exports {
         "date", "meal", "food", "brand", "serving", "quantity", "calories", "protein_g", "carbs_g", "fat_g",
     )
     val WEIGHT_COLUMNS = listOf("date", "weight", "unit")
-    val FOOD_COLUMNS = listOf("food", "brand", "code", "serving", "calories", "protein_g", "carbs_g", "fat_g", "favorite")
+    val FOOD_COLUMNS = listOf(
+        "food", "brand", "code", "serving", "grams", "calories", "protein_g", "carbs_g", "fat_g", "favorite",
+    )
 
     fun files(data: CalData): Map<String, String> = mapOf(
         "food-log.csv" to logCsv(data),
@@ -43,15 +45,23 @@ object Exports {
         data.weightsByDate.forEach { w -> appendCsvRow(listOf(w.date, w.value.trimmed(), w.unit.label)) }
     }
 
-    /** one row per serving of each saved food; calories and macros are for one serving */
+    /**
+     * One row per serving of each saved food; calories and macros are for one serving, and
+     * `grams` is its weight (ml for drinks) when known. A "100 g" / "100 ml" row holds what
+     * 100 g contains, which lets the food convert between units.
+     */
     fun foodsCsv(data: CalData): String = buildString {
         appendCsvRow(FOOD_COLUMNS)
         data.foods.sortedBy { it.name.lowercase() }.forEach { f ->
-            f.servings.forEach { s ->
+            val rows = f.servings + listOfNotNull(
+                f.per100?.let { Serving("100 ${f.baseUnit}", it, grams = 100.0) },
+            )
+            rows.forEach { s ->
                 val n = s.nutrients
                 appendCsvRow(
                     listOf(
-                        f.name, f.brand, f.code, s.label, num(n.kcal), num(n.protein), num(n.carbs), num(n.fat),
+                        f.name, f.brand, f.code, s.label, s.grams?.let { num(it) }.orEmpty(),
+                        num(n.kcal), num(n.protein), num(n.carbs), num(n.fat),
                         if (f.favorite) "yes" else "no",
                     ),
                 )

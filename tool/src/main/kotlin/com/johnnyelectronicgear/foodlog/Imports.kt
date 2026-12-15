@@ -8,7 +8,8 @@ package com.johnnyelectronicgear.foodlog
  * - `date` + `food` (food-log.csv): adds to the food log; identical rows already in the log are
  *   skipped. Foods that aren't saved yet are saved so they show up in Add food.
  * - `food` without `date` (foods.csv): adds saved foods; a food with the same name and brand
- *   gets any servings it didn't have.
+ *   gets any servings it didn't have. A "100 g" (or "100 ml") row sets what 100 g contains, so
+ *   the food converts between units.
  */
 object Imports {
     const val DIR = "import"
@@ -74,7 +75,8 @@ object Imports {
             if (!DATE.matches(date) || name.isBlank()) return@forEach
             val quantity = r.v("quantity").toNumberOrNull()?.takeIf { it > 0 } ?: 1.0
             val total = nutrientsOf(r)
-            val serving = Serving(r.v("serving").ifBlank { "1 serving" }, total / quantity)
+            val label = r.v("serving").ifBlank { "1 serving" }
+            val serving = Serving(label, total / quantity, isUnit = Units.isUnitLabel(label))
             val meal = Meal.parse(r.v("meal"))
             val brand = r.v("brand")
             val duplicate = entries.any {
@@ -109,8 +111,19 @@ object Imports {
             .groupBy { it.v("food").lowercase() to it.v("brand").lowercase() }
             .forEach { (_, rows) ->
                 val first = rows.first()
-                val servings = rows.map { Serving(it.v("serving").ifBlank { "1 serving" }, nutrientsOf(it)) }
+                // a "100 g" / "100 ml" row says what 100 g contains; the rest are servings
+                val hundred = rows.firstOrNull { it.v("serving").lowercase() in setOf("100 g", "100g", "100 ml", "100ml") }
+                val baseUnit = hundred?.let { if (it.v("serving").lowercase().contains("ml")) "ml" else "g" }.orEmpty()
+                val per100 = hundred?.let { nutrientsOf(it) }
+                val servings = rows.filterNot { it === hundred }
+                    .map {
+                        Serving(
+                            it.v("serving").ifBlank { "1 serving" }, nutrientsOf(it),
+                            grams = it.v("grams").toNumberOrNull()?.takeIf { g -> g > 0 },
+                        )
+                    }
                     .distinctBy { it.label }
+                    .let { if (it.isEmpty() && per100 == null) listOf(Serving("1 serving", Nutrients())) else it }
                 val favorite = rows.any { it.v("favorite").lowercase() in setOf("yes", "y", "true", "1", "★") }
                 val index = foods.indexOfFirst {
                     it.name.equals(first.v("food"), ignoreCase = true) && it.brand.equals(first.v("brand"), ignoreCase = true)
@@ -118,10 +131,18 @@ object Imports {
                 if (index >= 0) {
                     val f = foods[index]
                     val newServings = servings.filter { s -> f.servings.none { it.label == s.label } }
-                    foods[index] = f.copy(servings = f.servings + newServings, favorite = f.favorite || favorite)
+                    foods[index] = f.copy(
+                        servings = f.servings + newServings,
+                        favorite = f.favorite || favorite,
+                        per100 = f.per100 ?: per100,
+                        baseUnit = f.baseUnit.ifEmpty { baseUnit },
+                    )
                     updated++
                 } else {
-                    foods += Food(nextId++, first.v("food"), first.v("brand"), first.v("code"), servings, favorite)
+                    foods += Food(
+                        nextId++, first.v("food"), first.v("brand"), first.v("code"), servings, favorite,
+                        baseUnit = baseUnit, per100 = per100,
+                    )
                     added++
                 }
             }

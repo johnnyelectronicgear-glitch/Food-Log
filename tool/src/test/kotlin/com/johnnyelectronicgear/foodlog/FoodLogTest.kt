@@ -94,13 +94,21 @@ class FoodLogTest {
         assertEquals("Chobani", yogurt.brand)
         assertEquals("1 serving (170 g)", yogurt.firstServing.label)
         assertEquals(90.1, yogurt.firstServing.nutrients.kcal, 0.01)
-        assertEquals(listOf("1 serving (170 g)", "100 g", GRAM_SERVING), yogurt.servings.map { it.label })
+        assertEquals(170.0, yogurt.firstServing.grams)
+        assertEquals("g", yogurt.baseUnit)
+        assertEquals(53.0, yogurt.per100.kcal, 0.001)
+        assertEquals(
+            listOf("1 serving (170 g)", "g", "oz", "lb", "kg"),
+            yogurt.toFood(1).portions().map { it.label },
+        )
 
         val juice = products[1]
         assertEquals("Tropicana", juice.brand)
         assertEquals("1 cup (240 ml)", juice.firstServing.label)
-        assertEquals(45.0, juice.servings[1].nutrients.kcal, 0.01)
-        assertEquals(ML_SERVING, juice.servings.last().label)
+        assertEquals("ml", juice.baseUnit)
+        assertEquals(45.0, juice.per100.kcal, 0.01)
+        val cup = juice.toFood(1).portions().first { it.label == "cup" }
+        assertEquals(106.5, cup.nutrients.kcal, 0.1)
     }
 
     @Test
@@ -112,9 +120,11 @@ class FoodLogTest {
 
     @Test
     fun amountsAndNumbersReadNaturally() {
-        assertEquals("1 cup", amountLabel(1.0, "1 cup"))
-        assertEquals("1.5 × 1 cup", amountLabel(1.5, "1 cup"))
-        assertEquals("150 g", amountLabel(150.0, GRAM_SERVING))
+        val cup = Serving("1 cup", Nutrients(100.0))
+        assertEquals("1 cup", amountLabel(1.0, cup))
+        assertEquals("1.5 × 1 cup", amountLabel(1.5, cup))
+        assertEquals("150 g", amountLabel(150.0, Serving("g", Nutrients(1.0), grams = 1.0, isUnit = true)))
+        assertEquals("150 g", amountLabel(150.0, Serving("1 g", Nutrients(1.0)))) // saved by v0.1
         assertEquals("1,240", kcal(1240.4))
         assertEquals(1.5, "1,5".toNumberOrNull())
         assertNull("abc".toNumberOrNull())
@@ -122,5 +132,83 @@ class FoodLogTest {
         assertEquals(Meal.SNACKS, Meal.parse("snack"))
         assertNotNull(sample.food(1))
         assertEquals(180.78, convertWeight(82.0, WeightUnit.KG, WeightUnit.LB), 0.01)
+    }
+
+    private val almonds = Food(
+        9, "Almonds", "Blue Diamond", "0041570054161",
+        servings = listOf(Serving("1 serving (28 g)", Nutrients(164.0, 6.0, 6.0, 14.0), grams = 28.0)),
+        baseUnit = "g", per100 = Nutrients(585.7, 21.4, 21.4, 50.0),
+    )
+
+    @Test
+    fun convertsBetweenUnitsKeepingTheSameAmount() {
+        val portions = almonds.portions()
+        val serving = portions[0]
+        val g = portions.first { it.label == "g" }
+        val oz = portions.first { it.label == "oz" }
+        assertEquals(56.0, Units.convert(2.0, serving, g))
+        assertEquals(1.98, Units.convert(2.0, serving, oz))
+        assertEquals(166.0, oz.nutrients.kcal, 0.1)
+        // unknown size: start over at the default amount
+        assertEquals(1.0, Units.convert(3.0, Serving("1 bowl", Nutrients()), oz))
+        assertEquals(100.0, Units.convert(3.0, Serving("1 bowl", Nutrients()), g))
+        assertEquals(10.0, Units.step(g))
+        assertEquals(0.5, Units.step(oz))
+    }
+
+    @Test
+    fun remembersTheLastPortionUsed() {
+        assertEquals("1 serving (28 g)", almonds.defaultPortion()?.label)
+        assertEquals("oz", almonds.copy(lastServing = "oz").defaultPortion()?.label)
+    }
+
+    @Test
+    fun upgradesFoodsSavedByVersion01() {
+        val old = Food(
+            1, "Yogurt", "Chobani", "123",
+            servings = listOf(
+                Serving("1 serving (170 g)", Nutrients(90.1, 17.0, 6.0, 0.0)),
+                Serving("100 g", Nutrients(53.0, 10.0, 3.5, 0.0)),
+                Serving("1 g", Nutrients(0.53, 0.1, 0.035, 0.0)),
+            ),
+        )
+        val new = old.migrated()
+        assertEquals("g", new.baseUnit)
+        assertEquals(53.0, new.per100?.kcal)
+        assertEquals(listOf("1 serving (170 g)"), new.servings.map { it.label })
+        assertEquals(170.0, new.servings[0].grams)
+        assertEquals(new, new.migrated())
+    }
+
+    @Test
+    fun foodsWithUnitsRoundTripThroughCsv() {
+        val data = CalData(foods = listOf(almonds.copy(favorite = true)))
+        val imported = Imports.importCsv(CalData(), Exports.foodsCsv(data)).data.foods.single()
+        assertEquals("g", imported.baseUnit)
+        assertEquals(585.7, imported.per100!!.kcal, 0.01)
+        assertEquals(28.0, imported.servings.single().grams)
+        assertEquals("0041570054161", imported.code)
+        assertTrue(imported.favorite)
+    }
+
+    @Test
+    fun loggedUnitsStayUnitsAfterImport() {
+        val oz = almonds.portions().first { it.label == "oz" }
+        val data = CalData(entries = listOf(FoodEntry(1, "2026-12-15", Meal.SNACKS, 9, "Almonds", "", oz, 1.5)))
+        val entry = Imports.importCsv(CalData(), Exports.logCsv(data)).data.entries.single()
+        assertEquals("1.5 oz", entry.amountLabel())
+    }
+
+    @Test
+    fun parsesBarcodeLookups() {
+        val found = """{"code":"0041570054161","status":1,"product":{"product_name":"Almonds","brands":"Blue Diamond",
+            "serving_size":"28 g","serving_quantity":28,"nutriments":{"energy-kcal_100g":579,"proteins_100g":21}}}"""
+        val p = OpenFoodFacts.parseProductResponse(found, "0041570054161")
+        assertNotNull(p)
+        assertEquals("Almonds", p.name)
+        assertEquals("0041570054161", p.code)
+        assertNull(OpenFoodFacts.parseProductResponse("""{"status":0,"status_verbose":"product not found"}""", "1"))
+        assertTrue(OpenFoodFacts.productUrl("0041570054161").startsWith("https://world.openfoodfacts.org/api/v2/product/0041570054161.json?fields="))
+        assertTrue(CalRepository.sameBarcode("041570054161", "0041570054161"))
     }
 }
