@@ -39,7 +39,8 @@ starts before an earlier one, the earlier one is skipped, so only the newest sta
 | `Imports.kt` | Parses uploaded CSVs and merges them into `CalData` |
 | `ToolEntryPoint.kt` | What the Tool Manager shows: the Export folder and the Import upload box |
 | `Version.kt` | `CAL_VERSION`, shown in the header; must match `lighttool.toml` |
-| `Ui.kt` | `CalScreen` base class (gives each screen `repo`, text/number prompts), shared layout pieces, date helpers |
+| `Ui.kt` | `CalScreen` base class (gives each screen `repo`, text/number prompts), page layout, date helpers |
+| `Components.kt` | Shared building blocks: `Divider`, `ValueRow` (label left, calories in a right-hand column), `SectionHeader`, `GoalBar`, `ThinBar`. Use these for new screens so lists line up |
 | `HomeScreen.kt` | Today's totals and meals; runs pending imports on open |
 | `AddFoodScreens.kt` | `AddFoodScreen` (favorites, recent, filter), `OnlineResultsScreen`, `ManualFoodScreen` |
 | `AmountScreen.kt` | Serving, quantity and meal for a new or existing entry |

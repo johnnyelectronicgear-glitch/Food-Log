@@ -17,6 +17,21 @@ The version must match in `tool/lighttool.toml` (`versionName`) and
   (build and release, architecture, data and privacy, file formats, SDK updates, design
   decisions).
 
+## [0.3.0] - 2026-12-15
+
+`versionCode` 3. Visual changes only; no data, file format or permission changes.
+
+### Changed
+- **Home:** calories eaten at heading size with "N left" on the right; thin progress bars for
+  calories, protein, carbs and fat against their goals.
+- **Daily log:** all four meals are always shown, each with a divider, its calorie total and a
+  "+ Add to <meal>" row, so an empty meal is one tap to fill.
+- Calories line up in a right-hand column on every list.
+
+### Added
+- `Components.kt`: shared UI pieces (`Divider`, `ValueRow`, `SectionHeader`, `GoalBar`,
+  `ThinBar`).
+
 ## [0.2.0] - 2026-12-15
 
 `versionCode` 2. Data saved by 0.1.0 is upgraded automatically on first launch.
@@ -81,6 +96,7 @@ time of release.
 - Online search needs a data connection; there is no offline food database beyond foods
   already used.
 
-[Unreleased]: https://github.com/johnnyelectronicgear-glitch/Food-Log/compare/d32defb...HEAD
+[Unreleased]: https://github.com/johnnyelectronicgear-glitch/Food-Log/compare/dad05dc...HEAD
+[0.3.0]: https://github.com/johnnyelectronicgear-glitch/Food-Log/commit/dad05dc
 [0.2.0]: https://github.com/johnnyelectronicgear-glitch/Food-Log/commit/d32defb
 [0.1.0]: https://github.com/johnnyelectronicgear-glitch/Food-Log/commit/2155ece
