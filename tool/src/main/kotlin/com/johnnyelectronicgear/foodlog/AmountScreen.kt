@@ -15,8 +15,12 @@ import com.thelightphone.sdk.ui.LightTextVariant
 import com.thelightphone.sdk.ui.gridUnitsAsDp
 
 /**
- * Choose serving, amount and meal, then add the food to the log. Pass [entryId] instead of
+ * Choose amount, unit and meal, then add the food to the log. Pass [entryId] instead of
  * [foodId] to edit (or delete) something already logged. Returns true once saved.
+ *
+ * Units: a food whose weight is known converts between its servings, g, oz, lb and kg (drinks:
+ * ml, fl oz, cup, tbsp, tsp, L). Cups and spoons of solid foods depend on the food, so you add
+ * them once per food ("1 cup = 140 g") and they're saved with it.
  */
 class AmountScreen(
     sealedActivity: SealedLightActivity,
@@ -27,8 +31,9 @@ class AmountScreen(
 ) : CalScreen<Boolean>(sealedActivity) {
 
     private var meal by mutableStateOf(initialMeal)
-    private var serving by mutableStateOf<Serving?>(null)
+    private var portion by mutableStateOf<Serving?>(null)
     private var quantity by mutableStateOf<Double?>(null)
+    private var message by mutableStateOf<String?>(null)
 
     @Composable
     override fun Content() {
@@ -40,15 +45,16 @@ class AmountScreen(
             return
         }
 
-        // the serving list: the food's own, plus the logged one if the food no longer has it
-        val servings = buildList {
-            food?.servings?.let { addAll(it) }
+        // every way to measure it, plus the logged one if the food no longer has it
+        val portions = buildList {
+            food?.portions()?.let { addAll(it) }
             entry?.serving?.let { s -> if (none { it.label == s.label }) add(0, s) }
         }
-        val current = serving ?: entry?.serving ?: servings.first()
-        val qty = quantity ?: entry?.quantity ?: defaultQuantity(current)
+        val current = portion ?: entry?.serving ?: food?.defaultPortion() ?: portions.first()
+        val qty = quantity ?: entry?.quantity ?: Units.defaultAmount(current)
         val total = current.nutrients * qty
         val editing = entry != null
+        val step = Units.step(current)
 
         CalPage(
             title = food?.name ?: entry!!.name,
@@ -60,14 +66,16 @@ class AmountScreen(
                 }
             }) else null,
             bottomItems = listOf(
-                LightBarButton.Text(text = "–", onClick = { quantity = (qty - step(current)).coerceAtLeast(step(current)) }),
+                LightBarButton.Text(text = "–", onClick = { quantity = roundAmount((qty - step).coerceAtLeast(step)) }),
                 LightBarButton.Text(text = if (editing) "SAVE" else "ADD", onClick = {
                     if (editing) repo.updateEntry(entry!!.id, meal, current, qty)
                     else repo.addEntry(date, meal, food!!, current, qty)
                     goBack(true)
                 }),
-                LightBarButton.Text(text = "+", onClick = { quantity = qty + step(current) }),
+                LightBarButton.Text(text = "+", onClick = { quantity = roundAmount(qty + step) }),
             ),
+            message = message,
+            onDismissMessage = { message = null },
         ) {
             val brand = food?.brand ?: entry?.brand
             if (!brand.isNullOrBlank()) SectionLabel(brand)
@@ -84,26 +92,49 @@ class AmountScreen(
                 modifier = Modifier.padding(bottom = 0.5f.gridUnitsAsDp()),
             )
 
-            FieldRow("Serving", current.label, "") {
-                if (servings.size > 1) {
-                    chooseOption("Serving", servings.map { "${it.label} · ${kcal(it.nutrients.kcal)} kcal" }) { i ->
-                        val picked = servings[i]
-                        // switching between "grams" and a serving changes what the amount means
-                        if (isPerUnit(picked) != isPerUnit(current)) quantity = defaultQuantity(picked)
-                        serving = picked
+            FieldRow("Amount", qty.trimmed(), "") {
+                askNumber(if (current.isUnit) "Amount in ${current.label}" else "How many × ${current.label}", qty) {
+                    if (it > 0) quantity = it
+                }
+            }
+            FieldRow(if (current.isUnit) "Unit" else "Serving", current.label, "") {
+                if (portions.size > 1) {
+                    chooseOption("Measure in", portions.map { describe(it) }) { i ->
+                        val picked = portions[i]
+                        quantity = Units.convert(qty, current, picked)
+                        portion = picked
                     }
                 }
             }
-            FieldRow(if (isPerUnit(current)) "Amount (${unitOf(current)})" else "Amount", qty.trimmed(), "") {
-                askNumber(if (isPerUnit(current)) "Amount in ${unitOf(current)}" else "Number of servings", qty) {
-                    if (it > 0) quantity = it
-                }
+            if (!current.isUnit && current.grams != null && food?.baseUnit?.isNotEmpty() == true) {
+                EmptyNote("= ${(qty * current.grams).trimmed()} ${food.baseUnit}")
             }
             FieldRow("Meal", meal.label, "") {
                 chooseOption("Meal", Meal.entries.map { it.label }) { meal = Meal.entries[it] }
             }
 
             if (food != null) {
+                ListRow(
+                    title = "+ Add a serving or unit",
+                    detail = if (food.per100 != null) "e.g. 1 cup = 140 ${food.baseUnit}, 1 slice = 28 ${food.baseUnit}"
+                    else "e.g. 1 bowl = 2 servings",
+                    onClick = { addServing(food) },
+                )
+                // a food without a known weight must keep at least one serving
+                val own = if (food.per100 != null) food.servings else food.servings.drop(1)
+                if (own.isNotEmpty()) {
+                    ListRow(
+                        title = "Remove a serving",
+                        detail = "Delete a serving you don't need",
+                        onClick = {
+                            chooseOption("Remove which?", own.map { it.label }) { i ->
+                                val label = own[i].label
+                                repo.deleteServing(food.id, label)
+                                if (current.label == label) portion = null
+                            }
+                        },
+                    )
+                }
                 ListRow(
                     title = if (food.favorite) "★ Favorite" else "☆ Add to favorites",
                     detail = if (food.favorite) "Tap to remove from favorites" else "Favorites are listed first",
@@ -116,12 +147,32 @@ class AmountScreen(
         }
     }
 
-    private fun isPerUnit(s: Serving) = s.label == GRAM_SERVING || s.label == ML_SERVING
+    /** "oz · 164 kcal" / "1 serving (170 g) · 90 kcal" */
+    private fun describe(s: Serving): String =
+        "${if (s.isUnit) "per 1 ${s.label}" else s.label} · ${kcal(s.nutrients.kcal)} kcal"
 
-    private fun unitOf(s: Serving) = if (s.label == ML_SERVING) "ml" else "g"
+    /** asks for a name, then how big one is; saves it with the food and switches to it */
+    private fun addServing(food: Food) {
+        askText("Name, e.g. cup, slice, scoop", "", autoCapitalize = false) { raw ->
+            val name = raw.trim().removePrefix("1 ").trim()
+            if (name.isEmpty()) return@askText
+            if (food.per100 != null) {
+                askNumber("1 $name = how many ${food.baseUnit}?", null) { size ->
+                    repo.addCustomServing(food.id, name, grams = size, servings = null)?.let { use(it) }
+                }
+            } else {
+                val first = food.servings.firstOrNull()?.label ?: "serving"
+                askNumber("1 $name = how many × $first?", null) { count ->
+                    repo.addCustomServing(food.id, name, grams = null, servings = count)?.let { use(it) }
+                }
+            }
+        }
+    }
 
-    private fun defaultQuantity(s: Serving) = if (isPerUnit(s)) 100.0 else 1.0
+    private fun use(s: Serving) {
+        portion = s
+        quantity = 1.0
+    }
 
-    /** what – and + change the amount by */
-    private fun step(s: Serving) = if (isPerUnit(s)) 10.0 else 0.5
+    private fun roundAmount(v: Double) = Math.round(v * 100) / 100.0
 }

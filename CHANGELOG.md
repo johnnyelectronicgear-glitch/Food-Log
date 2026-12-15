@@ -17,8 +17,32 @@ The version must match in `tool/lighttool.toml` (`versionName`) and
   (build and release, architecture, data and privacy, file formats, SDK updates, design
   decisions).
 
-### Planned for 0.2
-- Barcode scanning (Open Food Facts lookup by barcode).
+## [0.2.0] - 2026-12-15
+
+`versionCode` 2. Data saved by 0.1.0 is upgraded automatically on first launch.
+
+### Added
+- **Barcode scanning** (Add food → Scan barcode) with the SDK's on-phone scanner. Checks saved
+  foods first (works offline), then looks the barcode up on Open Food Facts. Unknown barcodes go
+  to manual entry and are saved with the food. EAN-13 and UPC-A match ignoring leading zeros.
+- **Unit conversion:** foods with a known weight convert between named servings and g, oz, lb,
+  kg (drinks: ml, fl oz, cup, tbsp, tsp, L). Switching unit keeps the same amount of food.
+- **Custom servings:** "+ Add a serving or unit" on a food, e.g. "1 cup = 140 g".
+- Optional serving weight on manually entered foods, which turns on unit conversion for them.
+- Each food remembers the serving or unit used last time.
+- `foods.csv` gains a `grams` column after `serving`; a `100 g` / `100 ml` row holds per-100
+  values.
+
+### Changed
+- – / + steps: 10 for g and ml, 0.1 for kg and L, 1 for tsp, 0.5 for everything else.
+- Food log CSV import: a serving label that is a plain unit (`g`, `oz`, `cup`, ...) imports as
+  that unit.
+- Storage: `Serving` gains `grams` and `isUnit`; `Food` gains `baseUnit`, `per100` and
+  `lastServing`. 0.1.0's "100 g" and "1 g" servings are folded into `per100`.
+
+### Privacy
+- New `CAMERA` permission, used only while the scanner is open. Images are never saved or sent.
+- New network call: barcode lookup (`world.openfoodfacts.org`), sends only the barcode number.
 
 ## [0.1.0] - 2026-12-15
 
@@ -57,5 +81,6 @@ time of release.
 - Online search needs a data connection; there is no offline food database beyond foods
   already used.
 
-[Unreleased]: https://github.com/johnnyelectronicgear-glitch/Food-Log/compare/2155ece...HEAD
+[Unreleased]: https://github.com/johnnyelectronicgear-glitch/Food-Log/compare/d32defb...HEAD
+[0.2.0]: https://github.com/johnnyelectronicgear-glitch/Food-Log/commit/d32defb
 [0.1.0]: https://github.com/johnnyelectronicgear-glitch/Food-Log/commit/2155ece

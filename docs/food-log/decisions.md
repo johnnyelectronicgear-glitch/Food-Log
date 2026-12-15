@@ -3,6 +3,18 @@
 Short notes on why things are the way they are. Newest first. Add to this when making a choice
 someone would otherwise have to rediscover.
 
+### 2026-12-15 (0.2.0): Units come from per-100 values, not a density table
+A food that knows what 100 g (or ml) contains converts to every weight unit, or every volume
+unit for drinks. Cups and spoons of solids depend on the food (a cup of flour vs. a cup of
+rice), so no densities are guessed and there's no built-in table: the user adds "1 cup = 140 g"
+once per food. Switching unit keeps the same amount of food (2 oz → 56.7 g). Each food remembers
+the unit last used.
+
+### 2026-12-15 (0.2.0): Barcode lookup is offline first
+A scan checks saved foods first, then Open Food Facts. An unknown barcode goes to manual entry
+and is saved with that food, so the next scan works offline. EAN-13 and UPC-A are compared
+ignoring leading zeros, because the same product can be printed as either.
+
 ### 2026-12-15: Docs live in `.github/README.md` and `docs/food-log/`
 The root `README.md` and `docs/` belong to the Light SDK. Keeping ours in separate paths means
 SDK merges never conflict with our docs. GitHub shows `.github/README.md` as the front page.
@@ -44,5 +56,4 @@ Earlier working names were Calories and Cal Count. The id can't change once subm
 The in-tool day screen is called "Daily log" so it doesn't clash with the tool name.
 
 ### Deferred
-- Barcode scanning: planned for 0.2.
 - Smaller APK (~11 MB now, mostly SDK libraries).

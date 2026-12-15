@@ -21,6 +21,7 @@ the log, weights, goals and settings (see [File formats](file-formats.md#foodlog
 | When | Sent to | What is sent |
 |---|---|---|
 | You tap **Search Open Food Facts** | `search.openfoodfacts.org` over HTTPS | The search words, a filter for US products (if US-first is on), and a User-Agent `FoodLogLightPhoneTool/<version> (+repo URL)` |
+| You scan a barcode that isn't among your saved foods | `world.openfoodfacts.org/api/v2/product/<barcode>.json` over HTTPS | The barcode number and the same User-Agent |
 
 That is the only network code (`OpenFoodFacts.kt`), and the `INTERNET` permission in
 `lighttool.toml` is only there for it. Like any web request, Open Food Facts can also see the
@@ -30,6 +31,13 @@ analytics, crash reporting or tracking.
 If US-first is on and the US search finds nothing, a second, worldwide search is sent with the
 same words.
 
+## Camera
+
+The `CAMERA` permission (added in 0.2.0) is used only while the barcode scanner is open
+(`ScanScreens.kt`). The scanner is the Light SDK's own (`LightQrCodeScanner`, using ML Kit on the
+phone). Only the decoded barcode number comes back to Food Log; camera images are never saved or
+sent anywhere.
+
 ## What reaches your computer
 
 The Tool Manager (over USB, in your own browser) can download the export files and upload
@@ -38,8 +46,8 @@ import files. That's a local connection between the phone and your computer, not
 ## Rule for future changes
 
 Any new feature that sends data off the phone must be listed in the table above and in the
-README, and the screen that triggers it should say so. Barcode lookup (planned for 0.2) will
-send the barcode number to Open Food Facts.
+README, and the screen that triggers it should say so. The same goes for any new permission in
+`lighttool.toml`.
 
 ## Open Food Facts
 

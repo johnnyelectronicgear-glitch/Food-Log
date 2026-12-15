@@ -4,7 +4,7 @@ A calorie and macro tracker for the Light Phone III, built as a LightOS tool wit
 [Light SDK](https://github.com/lightphone/light-sdk). Written for one person's daily use first;
 it may be submitted to Light's public tool library later.
 
-- **Current version:** 0.1.0 (see [CHANGELOG](../CHANGELOG.md))
+- **Current version:** 0.2.0 (see [CHANGELOG](../CHANGELOG.md))
 - **Tool id:** `com.johnnyelectronicgear.foodlog` (locked once submitted to Light, so don't change it)
 - **Needs:** Light Phone III on LightOS 610 or newer, developer mode turned on
 - **Latest APK:** [`latest` release](https://github.com/johnnyelectronicgear-glitch/Food-Log/releases/tag/latest)
@@ -19,11 +19,17 @@ it may be submitted to Light's public tool library later.
 
 - **Home: today at a glance.** Calories eaten vs. goal, calories left, protein / carbs / fat vs.
   goals, and what's logged per meal. **ADD FOOD** is one tap away.
-- **Add food.** Favorites (★) and recent foods come first and work offline. Typing filters them.
-  **Search Open Food Facts** looks the food up online. **Enter manually** takes calories and
-  macros typed in by hand. Every food used is saved on the phone.
-- **Amount.** Pick a serving (e.g. "1 serving (170 g)", "100 g", or grams), the amount (– / + or
-  typed), and the meal. The meal is preselected by time of day.
+- **Add food.** **Scan barcode** checks saved foods first, then Open Food Facts. Favorites (★)
+  and recent foods come first and work offline. Typing filters them. **Search Open Food Facts**
+  looks the food up online. **Enter manually** takes calories and macros typed in by hand (adding
+  the serving weight unlocks unit conversion). Every food used is saved on the phone, and a
+  barcode Open Food Facts doesn't know is saved with the food typed in for it.
+- **Amount.** Set the amount (– / + or typed), the serving or unit, and the meal. The meal is
+  preselected by time of day.
+- **Units.** A food with a known weight converts between its servings and g, oz, lb, kg (drinks:
+  ml, fl oz, cup, tbsp, tsp, L). Switching unit keeps the same amount of food. Cups and spoons
+  of solid foods depend on the food, so they're added once per food ("1 cup = 140 g") with
+  **+ Add a serving or unit**. Each food remembers the unit used last.
 - **Daily log.** One day at a time, grouped by Breakfast / Lunch / Dinner / Snacks. Step back
   through earlier days; tap an item to change its amount, serving or meal, or delete it.
 - **Goals & settings.** Daily calories, protein, carbs and fat, set by hand. Weight unit (lb / kg)
@@ -35,9 +41,14 @@ it may be submitted to Light's public tool library later.
 
 ## What leaves the phone
 
-Only the words typed into a food search, and only when **Search Open Food Facts** is tapped.
-Everything else stays on the phone. No accounts, ads, analytics or tracking. Details in
-[Data and privacy](../docs/food-log/data-and-privacy.md).
+Two things, both to [Open Food Facts](https://world.openfoodfacts.org), and only on a tap:
+
+- the words typed into a food search, when **Search Open Food Facts** is tapped;
+- a scanned barcode number, when that barcode isn't among the saved foods.
+
+The camera is only on while the barcode scanner is open. The barcode is read on the phone and
+images are never saved or sent. Everything else stays on the phone. No accounts, ads, analytics
+or tracking. Details in [Data and privacy](../docs/food-log/data-and-privacy.md).
 
 ## Install on the phone
 

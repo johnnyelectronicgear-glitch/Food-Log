@@ -19,7 +19,8 @@ top. No database, no ViewModels per screen, no background services.
                                              │    write foodlog-data.json (tmp file + rename)
                                              └─   rewrite export CSV / Markdown files
 
- OpenFoodFacts.search(words) ── HTTPS ──► search.openfoodfacts.org   (only on button tap)
+ OpenFoodFacts.search(words)       ── HTTPS ──► search.openfoodfacts.org   (only on button tap)
+ OpenFoodFacts.lookupBarcode(code) ── HTTPS ──► world.openfoodfacts.org    (only for unknown barcodes)
 ```
 
 Every change goes through `CalRepository.update`, which replaces the whole `CalData` value. It's
@@ -30,9 +31,10 @@ starts before an earlier one, the earlier one is skipped, so only the newest sta
 
 | File | What's in it |
 |---|---|
-| `Model.kt` | Data classes (`CalData`, `Food`, `Serving`, `FoodEntry`, `WeightEntry`, `Goals`, `Settings`), meal-by-time rule, number and unit formatting helpers |
+| `Model.kt` | Data classes (`CalData`, `Food`, `Serving`, `FoodEntry`, `WeightEntry`, `Goals`, `Settings`), `Units` (conversion table, – / + steps), v0.1 migration (`Food.migrated()`), meal-by-time rule, formatting helpers |
 | `CalRepository.kt` | Load/save of the JSON file, every operation that changes data, export refresh, import of uploaded CSVs |
-| `OpenFoodFacts.kt` | The only network code. Builds the search URL, parses results into `Food` servings |
+| `OpenFoodFacts.kt` | The only network code: name search and barcode lookup, parsing results into foods |
+| `ScanScreens.kt` | `ScanScreen` (SDK camera scanner, returns the barcode) and `BarcodeScreen` (saved food, online lookup, or manual entry) |
 | `Exports.kt` | Builds the CSV and Markdown files for the Tool Manager |
 | `Imports.kt` | Parses uploaded CSVs and merges them into `CalData` |
 | `ToolEntryPoint.kt` | What the Tool Manager shows: the Export folder and the Import upload box |
@@ -50,6 +52,7 @@ starts before an earlier one, the earlier one is skipped, so only the newest sta
 
 ```
 Home ──► Add food ──► (my foods) ─────────────► Amount ──► back to Home
+  │           ├──► Scan barcode ──► Barcode ──► Amount (or Enter manually)
   │           ├──► Search Open Food Facts ──► Amount
   │           └──► Enter manually ──────────► Amount
   ├──► Daily log ──► tap entry ──► Amount (edit / delete)
@@ -63,7 +66,8 @@ Navigation uses the SDK's `navigateTo`; LightOS provides the back button.
 
 `tool/src/test/kotlin/com/johnnyelectronicgear/foodlog/FoodLogTest.kt` covers the parts that
 don't need a phone: daily totals, CSV round trips for all three files, duplicate skipping on
-import, Open Food Facts result parsing, search query cleaning, and number formatting. Screens are
+import, Open Food Facts search and barcode parsing, unit conversion, v0.1 data migration, search
+query cleaning, and number formatting. Screens are
 not unit tested; check them on the phone.
 
 ## Constraints from the SDK

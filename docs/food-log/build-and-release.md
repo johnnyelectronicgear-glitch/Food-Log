@@ -33,11 +33,11 @@ push to main ──► GitHub Actions: .github/workflows/build-foodlog.yml
 
 1. Make the code change.
 2. Bump the version in **both** places, or the build fails at step 1:
-   - `tool/lighttool.toml`: `versionName = "0.2.0"` and `versionCode` + 1 (`versionCode` must
+   - `tool/lighttool.toml`: `versionName = "0.3.0"` and `versionCode` + 1 (`versionCode` must
      always go up; LightOS and Light's build server compare it, not the name).
-   - `tool/src/main/kotlin/com/johnnyelectronicgear/foodlog/Version.kt`: `CAL_VERSION = "0.2.0"`.
+   - `tool/src/main/kotlin/com/johnnyelectronicgear/foodlog/Version.kt`: `CAL_VERSION = "0.3.0"`.
      This is what shows in the header on the phone, so you can tell which build is installed.
-3. Move the `[Unreleased]` notes in `CHANGELOG.md` under a new `## [0.2.0] - yyyy-mm-dd`
+3. Move the `[Unreleased]` notes in `CHANGELOG.md` under a new `## [0.3.0] - yyyy-mm-dd`
    heading and update the compare links at the bottom.
 4. Push to `main` (or merge the PR). Watch the Actions tab until it's green.
 5. Download the APK from the `latest` release and install it with the Tool Manager (steps in

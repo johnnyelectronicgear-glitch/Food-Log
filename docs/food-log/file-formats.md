@@ -24,7 +24,7 @@ Dates are `yyyy-mm-dd`.
 | `meal` | `Lunch` | `Breakfast`, `Lunch`, `Dinner`, `Snacks`. Anything else imports as Snacks |
 | `food` | `Greek Yogurt` | Required on import |
 | `brand` | `Fage` | May be empty |
-| `serving` | `1 serving (170 g)` | `1 g` / `1 ml` mean the quantity is grams / ml |
+| `serving` | `1 serving (170 g)` | A plain unit (`g`, `oz`, `lb`, `kg`, `ml`, `fl oz`, `cup`, `tbsp`, `tsp`, `L`) means the quantity is in that unit. Logs from 0.1.0 may say `1 g` / `1 ml`, meaning grams / ml |
 | `quantity` | `1.5` | Defaults to 1 |
 | `calories` | `225` | Total for the row (serving × quantity), not per serving |
 | `protein_g` | `27` | Total for the row |
@@ -46,7 +46,8 @@ Dates are `yyyy-mm-dd`.
 | `food` | `Banana` | Required |
 | `brand` | | May be empty |
 | `code` | `0123456789012` | Open Food Facts barcode; empty for foods typed in by hand |
-| `serving` | `1 medium (118 g)` | One row per serving size of the same food |
+| `serving` | `1 medium (118 g)` | One row per serving size of the same food. A `100 g` or `100 ml` row is special: it holds what 100 g (ml) contains and turns on unit conversion |
+| `grams` | `118` | Weight of one serving in g (ml for drinks), if known. Added in 0.2.0; may be empty |
 | `calories`, `protein_g`, `carbs_g`, `fat_g` | `105`, `1.3`, `27`, `0.4` | For **one** serving |
 | `favorite` | `yes` | `yes` / `no` (also `y`, `true`, `1`, `★`) |
 
@@ -77,9 +78,12 @@ The tool's own storage file (see [Data and privacy](data-and-privacy.md)). It's 
 ```json
 {
   "foods":   [{ "id": 3, "name": "Banana", "brand": "", "code": "",
-                "servings": [{ "label": "1 medium (118 g)",
+                "servings": [{ "label": "1 medium (118 g)", "grams": 118.0, "isUnit": false,
                                "nutrients": { "kcal": 105.0, "protein": 1.3, "carbs": 27.0, "fat": 0.4 } }],
-                "favorite": true, "lastUsed": 1797369693124 }],
+                "favorite": true, "lastUsed": 1797369693124,
+                "baseUnit": "g",
+                "per100": { "kcal": 89.0, "protein": 1.1, "carbs": 22.8, "fat": 0.3 },
+                "lastServing": "1 medium (118 g)" }],
   "entries": [{ "id": 4, "date": "2026-12-15", "meal": "BREAKFAST", "foodId": 3,
                 "name": "Banana", "brand": "", "serving": { ... }, "quantity": 1.0 }],
   "weights": [{ "id": 5, "date": "2026-12-15", "value": 182.4, "unit": "LB" }],
@@ -88,6 +92,15 @@ The tool's own storage file (see [Data and privacy](data-and-privacy.md)). It's 
   "nextId": 6
 }
 ```
+
+Field notes (0.2.0):
+
+- `per100` + `baseUnit` (`g` or `ml`) are what make a food convertible; every unit (g, oz, cup...)
+  is computed from them, not stored. `baseUnit` is `""` when the weight is unknown.
+- `grams` on a serving is its size in the base unit; `isUnit` marks plain units, which read as
+  "150 g" instead of "2 × 1 cup".
+- 0.1.0 stored Open Food Facts foods as "100 g" and "1 g" servings. `Food.migrated()` in
+  `Model.kt` converts those on load.
 
 Each log entry keeps its own copy of the serving, so editing or deleting a saved food never
 changes past days. Unknown keys are ignored when reading, so adding a field with a default value
