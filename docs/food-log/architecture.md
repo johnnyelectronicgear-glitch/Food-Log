@@ -1,0 +1,75 @@
+# Architecture
+
+Food Log is about 2,000 lines of Kotlin in one package,
+`tool/src/main/kotlin/com/johnnyelectronicgear/foodlog/`. It follows the same pattern as the
+LIFT workout tool: one in-memory data object, saved to one JSON file, with Compose screens on
+top. No database, no ViewModels per screen, no background services.
+
+## Data flow
+
+```
+ screens (Compose)                         CalRepository (singleton)
+ ─────────────────                         ─────────────────────────
+ HomeScreen ──┐                            data: StateFlow<CalData>
+ AddFood...   │  repo.data.collectAsState  ──────────────────────────►  screens redraw
+ AmountScreen ├──────────────────────────►
+ DayLog...    │  repo.addEntry(...) etc.   update { old -> new }
+ Weight...    │                              │ 1. swap in the new CalData (immutable copy)
+ Goals...  ───┘                              │ 2. on a background thread:
+                                             │    write foodlog-data.json (tmp file + rename)
+                                             └─   rewrite export CSV / Markdown files
+
+ OpenFoodFacts.search(words) ── HTTPS ──► search.openfoodfacts.org   (only on button tap)
+```
+
+Every change goes through `CalRepository.update`, which replaces the whole `CalData` value. It's
+simple and fast at this size (years of logging is still well under a megabyte). If a later save
+starts before an earlier one, the earlier one is skipped, so only the newest state is written.
+
+## Files
+
+| File | What's in it |
+|---|---|
+| `Model.kt` | Data classes (`CalData`, `Food`, `Serving`, `FoodEntry`, `WeightEntry`, `Goals`, `Settings`), meal-by-time rule, number and unit formatting helpers |
+| `CalRepository.kt` | Load/save of the JSON file, every operation that changes data, export refresh, import of uploaded CSVs |
+| `OpenFoodFacts.kt` | The only network code. Builds the search URL, parses results into `Food` servings |
+| `Exports.kt` | Builds the CSV and Markdown files for the Tool Manager |
+| `Imports.kt` | Parses uploaded CSVs and merges them into `CalData` |
+| `ToolEntryPoint.kt` | What the Tool Manager shows: the Export folder and the Import upload box |
+| `Version.kt` | `CAL_VERSION`, shown in the header; must match `lighttool.toml` |
+| `Ui.kt` | `CalScreen` base class (gives each screen `repo`, text/number prompts), shared layout pieces, date helpers |
+| `HomeScreen.kt` | Today's totals and meals; runs pending imports on open |
+| `AddFoodScreens.kt` | `AddFoodScreen` (favorites, recent, filter), `OnlineResultsScreen`, `ManualFoodScreen` |
+| `AmountScreen.kt` | Serving, quantity and meal for a new or existing entry |
+| `DayLogScreen.kt` | One day's entries, step back and forward through days |
+| `WeightScreen.kt` | Weight list and month calendar |
+| `GoalsScreen.kt` | Goals and settings |
+| `CommonScreens.kt` | Generic confirm and pick-one-option screens |
+
+## Screen map
+
+```
+Home ──► Add food ──► (my foods) ─────────────► Amount ──► back to Home
+  │           ├──► Search Open Food Facts ──► Amount
+  │           └──► Enter manually ──────────► Amount
+  ├──► Daily log ──► tap entry ──► Amount (edit / delete)
+  ├──► Weight
+  └──► Goals & settings
+```
+
+Navigation uses the SDK's `navigateTo`; LightOS provides the back button.
+
+## Tests
+
+`tool/src/test/kotlin/com/johnnyelectronicgear/foodlog/FoodLogTest.kt` covers the parts that
+don't need a phone: daily totals, CSV round trips for all three files, duplicate skipping on
+import, Open Food Facts result parsing, search query cleaning, and number formatting. Screens are
+not unit tested; check them on the phone.
+
+## Constraints from the SDK
+
+The Light Gradle plugin only allows libraries on its allow-list, and its lint rules block some
+Android APIs (for example `LocalContext`, `startActivity`, casting to `Activity`). A new
+dependency may simply not be allowed. The list is in `plugin/src/main/resources/com/thelightphone/plugin/allowed-dependencies.txt`, and the
+rules are in `plugin/src/main/kotlin/com/thelightphone/plugin/LightSdkPlugin.kt`. UI should use the SDK's
+`com.thelightphone.sdk.ui` components so it looks like the rest of LightOS.
