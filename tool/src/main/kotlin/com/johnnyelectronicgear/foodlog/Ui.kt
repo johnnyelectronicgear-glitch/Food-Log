@@ -32,7 +32,7 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-/** Base for every LIFT screen: gives access to the shared data store. */
+/** Base for every Food Log screen: gives access to the shared data store. */
 abstract class CalScreen<T>(sealedActivity: SealedLightActivity) : SimpleLightScreen<T>(sealedActivity) {
     protected val repo: CalRepository by lazy { CalRepository.get(lightContext) }
 
