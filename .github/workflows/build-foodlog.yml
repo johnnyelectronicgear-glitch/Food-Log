@@ -1,0 +1,75 @@
+name: Build Food Log
+
+# Builds the Food Log tool APK on every push to main and publishes it as the
+# "latest" GitHub Release, so it can be downloaded and installed on a
+# Light Phone III through the Tool Manager.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-foodlog
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Check version numbers match
+        run: |
+          toml=$(sed -n 's/^versionName *= *"\(.*\)"/\1/p' tool/lighttool.toml)
+          code=$(sed -n 's/^const val CAL_VERSION = "\(.*\)"/\1/p' tool/src/main/kotlin/com/johnnyelectronicgear/foodlog/Version.kt)
+          echo "lighttool.toml: $toml, Version.kt: $code"
+          test "$toml" = "$code"
+
+      - name: Unit tests
+        run: ./gradlew :tool:testDebugUnitTest -DlightSdk.toolOnly=true --stacktrace
+
+      - name: Build APK
+        run: ./gradlew :tool:assembleRelease -DlightSdk.toolOnly=true --stacktrace
+
+      - name: Rename APK
+        run: |
+          version=$(sed -n 's/^versionName *= *"\(.*\)"/\1/p' tool/lighttool.toml)
+          mkdir -p dist
+          cp tool/build/outputs/apk/release/*.apk "dist/FoodLog-${version}.apk"
+          echo "VERSION=${version}" >> "$GITHUB_ENV"
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: FoodLog-${{ env.VERSION }}
+          path: dist/*.apk
+
+      - name: Publish "latest" release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest dist/*.apk \
+            --title "Food Log ${VERSION} (latest build)" \
+            --notes "Built from ${GITHUB_SHA::7}. Download the .apk below and install it with the Tool Manager (see README)." \
+            --target "${GITHUB_SHA}" \
+            --prerelease

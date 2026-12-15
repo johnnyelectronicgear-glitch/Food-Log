@@ -42,6 +42,10 @@ android {
         targetSdk = rootProject.ext["targetSdk"] as Int
 
         manifestPlaceholders["sdkVersion"] = property("sdkVersion") as String
+
+        // The Light Phone III is 64-bit ARM; leaving out other CPUs' native libraries
+        // (pulled in by the SDK's code scanner) keeps the APK small.
+        ndk { abiFilters += listOf("arm64-v8a") }
     }
 
     buildTypes {
