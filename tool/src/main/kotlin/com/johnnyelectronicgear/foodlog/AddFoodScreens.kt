@@ -16,15 +16,17 @@ import com.thelightphone.sdk.ui.gridUnitsAsDp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** One food as a list row: name, then brand · first serving · calories. */
+/** One food as a row: name (and brand · usual amount) on the left, calories on the right. */
 @Composable
 fun FoodRow(food: Food, onClick: () -> Unit) {
     val serving = food.defaultPortion()
-    ListRow(
+    val amount = serving?.let { Units.defaultAmount(it) } ?: 1.0
+    ValueRow(
         title = (if (food.favorite) "★ " else "") + food.name,
+        value = serving?.let { kcal(it.nutrients.kcal * amount) }.orEmpty(),
         detail = listOfNotNull(
             food.brand.takeIf { it.isNotBlank() },
-            serving?.let { "${amountLabel(Units.defaultAmount(it), it)} · ${kcal(it.nutrients.kcal * Units.defaultAmount(it))} kcal" },
+            serving?.let { amountLabel(amount, it) },
         ).joinToString(" · "),
         onClick = onClick,
     )
@@ -107,11 +109,13 @@ class AddFoodScreen(
             )
 
             if (favorites.isNotEmpty()) {
-                SectionLabel("Favorites")
+                Divider()
+                SectionHeader("Favorites", "kcal")
                 favorites.forEach { FoodRow(it) { open(it) } }
             }
             if (recent.isNotEmpty()) {
-                SectionLabel(if (query.isBlank()) "Recent" else "My foods")
+                Divider()
+                SectionHeader(if (query.isBlank()) "Recent" else "My foods", "kcal")
                 recent.forEach { FoodRow(it) { open(it) } }
             }
             if (favorites.isEmpty() && recent.isEmpty()) {
@@ -187,15 +191,15 @@ class OnlineResultsScreen(
                 list == null -> EmptyNote("Searching Open Food Facts…")
                 list.isEmpty() -> EmptyNote("No results. Try fewer or different words, or enter it manually.")
                 else -> {
-                    SectionLabel("From Open Food Facts")
+                    SectionHeader("From Open Food Facts", "kcal")
                     list.forEach { p ->
                         val s = p.firstServing
-                        ListRow(
+                        val amount = Units.defaultAmount(s)
+                        ValueRow(
                             title = p.name,
-                            detail = listOfNotNull(
-                                p.brand.takeIf { it.isNotBlank() },
-                                "${amountLabel(Units.defaultAmount(s), s)} · ${kcal(s.nutrients.kcal * Units.defaultAmount(s))} kcal",
-                            ).joinToString(" · "),
+                            value = kcal(s.nutrients.kcal * amount),
+                            detail = listOfNotNull(p.brand.takeIf { it.isNotBlank() }, amountLabel(amount, s))
+                                .joinToString(" · "),
                             onClick = { pick(p) },
                         )
                     }
@@ -252,7 +256,8 @@ class ManualFoodScreen(
             FieldRow("Weighs", servingGrams?.let { "${it.trimmed()} g" }.orEmpty(), "grams, optional") {
                 askNumber("Serving weight in grams (on the label)", servingGrams) { servingGrams = it.takeIf { g -> g > 0 } }
             }
-            SectionLabel("In one serving")
+            Divider()
+            SectionHeader("In one serving")
             FieldRow("Calories", calories?.trimmed().orEmpty(), "kcal") { askNumber("Calories", calories) { calories = it } }
             FieldRow("Protein", protein?.trimmed().orEmpty(), "grams") { askNumber("Protein (g)", protein) { protein = it } }
             FieldRow("Carbs", carbs?.trimmed().orEmpty(), "grams") { askNumber("Carbs (g)", carbs) { carbs = it } }

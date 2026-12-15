@@ -78,11 +78,11 @@ class AmountScreen(
             onDismissMessage = { message = null },
         ) {
             val brand = food?.brand ?: entry?.brand
-            if (!brand.isNullOrBlank()) SectionLabel(brand)
+            if (!brand.isNullOrBlank()) SectionHeader(brand)
 
             LightText(
                 text = "${kcal(total.kcal)} kcal",
-                variant = LightTextVariant.Title,
+                variant = LightTextVariant.Heading,
                 modifier = Modifier.padding(top = 0.5f.gridUnitsAsDp()),
             )
             LightText(
@@ -114,6 +114,7 @@ class AmountScreen(
             }
 
             if (food != null) {
+                Divider()
                 ListRow(
                     title = "+ Add a serving or unit",
                     detail = if (food.per100 != null) "e.g. 1 cup = 140 ${food.baseUnit}, 1 slice = 28 ${food.baseUnit}"

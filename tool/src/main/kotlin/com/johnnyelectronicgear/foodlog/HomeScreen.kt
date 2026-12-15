@@ -1,5 +1,8 @@
 package com.johnnyelectronicgear.foodlog
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -8,7 +11,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import com.thelightphone.sdk.InitialScreen
 import com.thelightphone.sdk.SealedLightActivity
 import com.thelightphone.sdk.ui.LightBarButton
@@ -54,22 +59,33 @@ class HomeScreen(sealedActivity: SealedLightActivity) : CalScreen<Unit>(sealedAc
             message = message,
             onDismissMessage = { message = null },
         ) {
-            LightText(
-                text = "${kcal(total.kcal)} / ${kcal(goals.kcal)}",
-                variant = LightTextVariant.Title,
-                modifier = Modifier.padding(top = 0.5f.gridUnitsAsDp()),
+            // calories: number on the left, what's left on the right, bar underneath
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(end = 1f.gridUnitsAsDp(), top = 0.5f.gridUnitsAsDp()),
+                verticalAlignment = Alignment.Bottom,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    LightText(text = "${kcal(total.kcal)} kcal", variant = LightTextVariant.Heading)
+                    LightText(text = "of ${kcal(goals.kcal)}", variant = LightTextVariant.Detail, lighten = true)
+                }
+                LightText(
+                    text = if (left >= 0) "${kcal(left)} left" else "${kcal(abs(left))} over",
+                    variant = LightTextVariant.Copy,
+                    align = TextAlign.End,
+                )
+            }
+            ThinBar(
+                progressOf(total.kcal, goals.kcal),
+                modifier = Modifier.padding(end = 1f.gridUnitsAsDp(), top = 0.3f.gridUnitsAsDp(), bottom = 0.3f.gridUnitsAsDp()),
             )
-            LightText(
-                text = if (left >= 0) "${kcal(left)} kcal left" else "${kcal(abs(left))} kcal over",
-                variant = LightTextVariant.Copy,
-                lighten = true,
-            )
-            SectionLabel("Macros")
-            MacroLine("Protein", total.protein, goals.protein)
-            MacroLine("Carbs", total.carbs, goals.carbs)
-            MacroLine("Fat", total.fat, goals.fat)
+            GoalBar("Protein", total.protein.roundToInt().toString(), grams(goals.protein), progressOf(total.protein, goals.protein))
+            GoalBar("Carbs", total.carbs.roundToInt().toString(), grams(goals.carbs), progressOf(total.carbs, goals.carbs))
+            GoalBar("Fat", total.fat.roundToInt().toString(), grams(goals.fat), progressOf(total.fat, goals.fat))
 
-            SectionLabel("Today")
+            Divider(modifier = Modifier.padding(top = 0.5f.gridUnitsAsDp()))
+            SectionHeader("Today")
             val todays = data.entriesOn(today)
             if (todays.isEmpty()) {
                 EmptyNote("Nothing logged yet today.")
@@ -77,44 +93,36 @@ class HomeScreen(sealedActivity: SealedLightActivity) : CalScreen<Unit>(sealedAc
                 val byMeal = todays.groupBy { it.meal }
                 Meal.entries.filter { byMeal.containsKey(it) }.forEach { meal ->
                     val items = byMeal.getValue(meal)
-                    ListRow(
-                        title = "${meal.label}  ${kcal(items.sumOf { it.total.kcal })}",
+                    ValueRow(
+                        title = meal.label,
+                        value = kcal(items.sumOf { it.total.kcal }),
                         detail = items.joinToString(", ") { it.name },
                         onClick = { openLog(today) },
                     )
                 }
             }
 
-            SectionLabel("More")
-            ListRow(
+            Divider()
+            ValueRow(
                 title = "Daily log",
-                detail = "Today and earlier days · edit or delete",
+                value = "›",
+                detail = "Today and earlier days",
                 onClick = { openLog(today) },
             )
             val lastWeight = data.weightsByDate.firstOrNull()
-            ListRow(
+            ValueRow(
                 title = "Weight",
-                detail = lastWeight?.let {
-                    "${it.valueIn(data.settings.weightUnit).let { v -> (Math.round(v * 10) / 10.0).trimmed() }} " +
-                        "${data.settings.weightUnit.label} · ${dayName(it.date)}"
-                } ?: "No weights logged yet",
+                value = lastWeight?.let { "${oneDecimal(it.valueIn(data.settings.weightUnit))} ${data.settings.weightUnit.label}" } ?: "›",
+                detail = lastWeight?.let { dayName(it.date) } ?: "No weights logged yet",
                 onClick = { navigateTo(screenFactory = { WeightScreen(it) }) },
             )
-            ListRow(
+            ValueRow(
                 title = "Goals & settings",
+                value = "›",
                 detail = "${kcal(goals.kcal)} kcal · P ${grams(goals.protein)} · C ${grams(goals.carbs)} · F ${grams(goals.fat)}",
                 onClick = { navigateTo(screenFactory = { GoalsScreen(it) }) },
             )
         }
-    }
-
-    @Composable
-    private fun MacroLine(label: String, eaten: Double, goal: Double) {
-        LightText(
-            text = "$label  ${eaten.roundToInt()} / ${grams(goal)}",
-            variant = LightTextVariant.Copy,
-            modifier = Modifier.padding(vertical = 0.15f.gridUnitsAsDp()),
-        )
     }
 
     private fun openLog(date: String) {

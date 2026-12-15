@@ -1,15 +1,16 @@
 package com.johnnyelectronicgear.foodlog
 
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import com.thelightphone.sdk.SealedLightActivity
 import com.thelightphone.sdk.ui.LightBarButton
 import com.thelightphone.sdk.ui.LightIcons
-import com.thelightphone.sdk.ui.LightText
-import com.thelightphone.sdk.ui.LightTextVariant
+import com.thelightphone.sdk.ui.gridUnitsAsDp
 import java.time.LocalDate
 
 /** Everything eaten on one day, grouped by meal. Tap an item to edit or delete it. */
@@ -45,28 +46,38 @@ class DayLogScreen(
                 ),
             ),
         ) {
-            LightText(
-                text = "${kcal(total.kcal)} of ${kcal(data.goals.kcal)} kcal",
-                variant = LightTextVariant.Copy,
+            ValueRow(
+                title = "${kcal(total.kcal)} kcal",
+                value = "of ${kcal(data.goals.kcal)}",
+                detail = total.macrosLine(),
+                lightenValue = true,
             )
-            LightText(text = total.macrosLine(), variant = LightTextVariant.Detail, lighten = true)
+            ThinBar(
+                progressOf(total.kcal, data.goals.kcal),
+                modifier = Modifier.padding(end = 1f.gridUnitsAsDp(), bottom = 0.2f.gridUnitsAsDp()),
+            )
 
-            if (entries.isEmpty()) {
-                EmptyNote("Nothing logged on ${prettyDate(iso)}.")
-            }
+            // every meal gets a section, so you can add straight to an empty one
             val byMeal = entries.groupBy { it.meal }
-            Meal.entries.filter { byMeal.containsKey(it) }.forEach { meal ->
-                val items = byMeal.getValue(meal).sortedBy { it.id }
-                SectionLabel("${meal.label} · ${kcal(items.sumOf { it.total.kcal })}")
+            Meal.entries.forEach { meal ->
+                val items = byMeal[meal].orEmpty().sortedBy { it.id }
+                Divider()
+                SectionHeader(meal.label, if (items.isEmpty()) "–" else kcal(items.sumOf { it.total.kcal }))
                 items.forEach { e ->
-                    ListRow(
+                    ValueRow(
                         title = e.name,
-                        detail = "${e.amountLabel()} · ${kcal(e.total.kcal)} kcal",
+                        value = kcal(e.total.kcal),
+                        detail = e.amountLabel(),
                         onClick = {
                             navigateTo(screenFactory = { AmountScreen(it, e.date, e.meal, entryId = e.id) })
                         },
                     )
                 }
+                ValueRow(
+                    title = "+ Add to ${meal.label.lowercase()}",
+                    value = "",
+                    onClick = { navigateTo(screenFactory = { AddFoodScreen(it, iso, meal) }) },
+                )
             }
         }
     }

@@ -86,18 +86,17 @@ class BarcodeScreen(
         }
 
         CalPage(title = "Barcode", onBack = { goBack(false) }) {
-            SectionLabel(code)
+            SectionHeader("Barcode $code")
             val p = product
             when {
                 !done -> EmptyNote("Looking up this barcode on Open Food Facts…")
                 p != null -> {
                     val s = p.firstServing
-                    ListRow(
+                    val amount = Units.defaultAmount(s)
+                    ValueRow(
                         title = p.name,
-                        detail = listOfNotNull(
-                            p.brand.takeIf { it.isNotBlank() },
-                            "${amountLabel(Units.defaultAmount(s), s)} · ${kcal(s.nutrients.kcal * Units.defaultAmount(s))} kcal",
-                        ).joinToString(" · "),
+                        value = "${kcal(s.nutrients.kcal * amount)} kcal",
+                        detail = listOfNotNull(p.brand.takeIf { it.isNotBlank() }, amountLabel(amount, s)).joinToString(" · "),
                         onClick = { pick(p) },
                     )
                     EmptyNote("From Open Food Facts. Tap it to choose an amount. It's saved on your phone, so the next scan works offline.")

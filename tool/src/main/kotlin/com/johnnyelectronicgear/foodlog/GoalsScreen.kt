@@ -15,7 +15,7 @@ class GoalsScreen(sealedActivity: SealedLightActivity) : CalScreen<Unit>(sealedA
         val settings = data.settings
 
         CalPage(title = "Goals & settings", onBack = { goBack() }) {
-            SectionLabel("Daily goals")
+            SectionHeader("Daily goals")
             FieldRow("Calories", goals.kcal.trimmed(), "kcal") {
                 askNumber("Calories per day", goals.kcal) { v -> repo.updateGoals { it.copy(kcal = v) } }
             }
@@ -31,7 +31,8 @@ class GoalsScreen(sealedActivity: SealedLightActivity) : CalScreen<Unit>(sealedA
             val macroKcal = goals.protein * 4 + goals.carbs * 4 + goals.fat * 9
             EmptyNote("Your macros add up to ${kcal(macroKcal)} kcal.")
 
-            SectionLabel("Settings")
+            Divider()
+            SectionHeader("Settings")
             ListRow(
                 title = "Weight unit: ${settings.weightUnit.label}",
                 detail = "Tap to switch to ${if (settings.weightUnit == WeightUnit.LB) "kg" else "lb"}",
@@ -47,7 +48,8 @@ class GoalsScreen(sealedActivity: SealedLightActivity) : CalScreen<Unit>(sealedA
                 onClick = { repo.updateSettings { it.copy(usFirst = !it.usFirst) } },
             )
 
-            SectionLabel("Privacy")
+            Divider()
+            SectionHeader("Privacy")
             EmptyNote(
                 "Everything you log stays on this phone. The only thing that goes online is the words you " +
                     "type when you tap \"Search Open Food Facts\", sent to openfoodfacts.org. No account, no tracking.",

@@ -68,7 +68,10 @@ class WeightScreen(sealedActivity: SealedLightActivity) : CalScreen<Unit>(sealed
                 )
                 EmptyNote("Tap a day to log or change its weight.")
                 val inMonth = sorted.filter { it.date.startsWith(month.toString()) }
-                if (inMonth.isNotEmpty()) SectionLabel(month.month.getDisplayName(TextStyle.FULL, Locale.US))
+                if (inMonth.isNotEmpty()) {
+                    Divider()
+                    SectionHeader(month.month.getDisplayName(TextStyle.FULL, Locale.US))
+                }
                 inMonth.forEach { w -> WeightRow(w, sorted, unit, data) }
             } else {
                 if (sorted.isEmpty()) EmptyNote("No weights yet. Tap LOG WEIGHT to add today's.")
@@ -84,9 +87,10 @@ class WeightScreen(sealedActivity: SealedLightActivity) : CalScreen<Unit>(sealed
             val c = w.valueIn(unit) - p.valueIn(unit)
             "${if (c >= 0) "+" else "–"}${oneDecimal(kotlin.math.abs(c))} since ${prettyDate(p.date)}"
         }
-        ListRow(
-            title = "${oneDecimal(w.valueIn(unit))} ${unit.label}",
-            detail = listOfNotNull(dayName(w.date), change).joinToString(" · "),
+        ValueRow(
+            title = dayName(w.date),
+            value = "${oneDecimal(w.valueIn(unit))} ${unit.label}",
+            detail = change,
             onClick = { editDay(w.date, data) },
         )
     }
