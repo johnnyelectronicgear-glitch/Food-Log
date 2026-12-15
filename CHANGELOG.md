@@ -12,10 +12,28 @@ The version must match in `tool/lighttool.toml` (`versionName`) and
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-15
+
+`versionCode` 3. A visual overhaul; no changes to stored data, files or permissions.
+
 ### Added
+- Thin progress bars on Home for calories, protein, carbs and fat against your goals.
+- Daily log: a divider line between meals, and every meal shown with its total (– when empty)
+  and a "+ Add to <meal>" row that opens Add food for that meal and day.
+- Shared look in `Components.kt`: `Divider`, `ValueRow` (text left, number right),
+  `SectionHeader`, `GoalBar` and `ThinBar`.
 - Food Log docs: `.github/README.md` (repo front page), this changelog, and `docs/food-log/`
   (build and release, architecture, data and privacy, file formats, SDK updates, design
   decisions).
+
+### Changed
+- Home: calories shown at heading size (was the largest title size) with "left" / "over" on
+  the right of the same line; the Daily log, Weight and Goals links show their value on the right.
+- Calories line up in a right-hand column on Home, Daily log, Add food, search results and the
+  barcode screen; weights do the same in the Weight list (date left, weight right).
+- Amount screen: total calories at heading size; favorites and serving options set off by a line.
+- Section headings are small grey capitals with their total on the right, separated by thin
+  lines (Home, Daily log, Add food, Weight, Goals).
 
 ## [0.2.0] - 2026-12-15
 

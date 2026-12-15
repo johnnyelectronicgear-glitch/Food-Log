@@ -39,11 +39,12 @@ starts before an earlier one, the earlier one is skipped, so only the newest sta
 | `Imports.kt` | Parses uploaded CSVs and merges them into `CalData` |
 | `ToolEntryPoint.kt` | What the Tool Manager shows: the Export folder and the Import upload box |
 | `Version.kt` | `CAL_VERSION`, shown in the header; must match `lighttool.toml` |
-| `Ui.kt` | `CalScreen` base class (gives each screen `repo`, text/number prompts), shared layout pieces, date helpers |
-| `HomeScreen.kt` | Today's totals and meals; runs pending imports on open |
+| `Ui.kt` | `CalScreen` base class (gives each screen `repo`, text/number prompts), page layout (`CalPage`), date helpers |
+| `Components.kt` | The shared look: `Divider`, `ValueRow` (text left, number right), `SectionHeader`, `GoalBar` / `ThinBar` progress bars |
+| `HomeScreen.kt` | Today's totals with progress bars, and meals; runs pending imports on open |
 | `AddFoodScreens.kt` | `AddFoodScreen` (favorites, recent, filter), `OnlineResultsScreen`, `ManualFoodScreen` |
 | `AmountScreen.kt` | Serving, quantity and meal for a new or existing entry |
-| `DayLogScreen.kt` | One day's entries, step back and forward through days |
+| `DayLogScreen.kt` | One day's entries under all four meals (with "+ Add to …"), step back and forward through days |
 | `WeightScreen.kt` | Weight list and month calendar |
 | `GoalsScreen.kt` | Goals and settings |
 | `CommonScreens.kt` | Generic confirm and pick-one-option screens |
@@ -56,6 +57,7 @@ Home ──► Add food ──► (my foods) ───────────�
   │           ├──► Search Open Food Facts ──► Amount
   │           └──► Enter manually ──────────► Amount
   ├──► Daily log ──► tap entry ──► Amount (edit / delete)
+  │           └──► + Add to <meal> ──► Add food
   ├──► Weight
   └──► Goals & settings
 ```

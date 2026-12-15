@@ -3,6 +3,13 @@
 Short notes on why things are the way they are. Newest first. Add to this when making a choice
 someone would otherwise have to rediscover.
 
+### 2026-12-15 (0.3.0): Progress bars, smaller calories, all four meals
+Johnny found the Title-size calorie number too big. Home now uses Heading size with thin
+progress bars for calories and each macro (Johnny picked bars over numbers only). The Daily log
+always shows all four meals with lines between them, so an empty meal can be added to in place
+(Johnny's choice over showing only logged meals). Numbers sit in a right-hand column everywhere
+via the shared `ValueRow` in `Components.kt`; new screens should use it too.
+
 ### 2026-12-15 (0.2.0): Units come from per-100 values, not a density table
 A food that knows what 100 g (or ml) contains converts to every weight unit, or every volume
 unit for drinks. Cups and spoons of solids depend on the food (a cup of flour vs. a cup of

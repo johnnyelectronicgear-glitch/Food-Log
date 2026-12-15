@@ -4,7 +4,7 @@ A calorie and macro tracker for the Light Phone III, built as a LightOS tool wit
 [Light SDK](https://github.com/lightphone/light-sdk). Written for one person's daily use first;
 it may be submitted to Light's public tool library later.
 
-- **Current version:** 0.2.0 (see [CHANGELOG](../CHANGELOG.md))
+- **Current version:** 0.3.0 (see [CHANGELOG](../CHANGELOG.md))
 - **Tool id:** `com.johnnyelectronicgear.foodlog` (locked once submitted to Light, so don't change it)
 - **Needs:** Light Phone III on LightOS 610 or newer, developer mode turned on
 - **Latest APK:** [`latest` release](https://github.com/johnnyelectronicgear-glitch/Food-Log/releases/tag/latest)
@@ -17,8 +17,8 @@ it may be submitted to Light's public tool library later.
 
 ## What it does
 
-- **Home: today at a glance.** Calories eaten vs. goal, calories left, protein / carbs / fat vs.
-  goals, and what's logged per meal. **ADD FOOD** is one tap away.
+- **Home: today at a glance.** Calories eaten vs. goal with what's left, thin progress bars for
+  calories, protein, carbs and fat, and what's logged per meal. **ADD FOOD** is one tap away.
 - **Add food.** **Scan barcode** checks saved foods first, then Open Food Facts. Favorites (★)
   and recent foods come first and work offline. Typing filters them. **Search Open Food Facts**
   looks the food up online. **Enter manually** takes calories and macros typed in by hand (adding
@@ -30,8 +30,9 @@ it may be submitted to Light's public tool library later.
   ml, fl oz, cup, tbsp, tsp, L). Switching unit keeps the same amount of food. Cups and spoons
   of solid foods depend on the food, so they're added once per food ("1 cup = 140 g") with
   **+ Add a serving or unit**. Each food remembers the unit used last.
-- **Daily log.** One day at a time, grouped by Breakfast / Lunch / Dinner / Snacks. Step back
-  through earlier days; tap an item to change its amount, serving or meal, or delete it.
+- **Daily log.** One day at a time: Breakfast, Lunch, Dinner and Snacks, each with its total,
+  separated by lines, and a "+ Add to …" row for that meal. Step back through earlier days; tap
+  an item to change its amount, serving or meal, or delete it.
 - **Goals & settings.** Daily calories, protein, carbs and fat, set by hand. Weight unit (lb / kg)
   and whether food search tries US products first or goes straight to worldwide.
 - **Weight.** One weight per day, shown as a list (with change since the previous weigh-in) or a
