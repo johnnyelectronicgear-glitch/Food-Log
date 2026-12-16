@@ -1,6 +1,7 @@
 package com.johnnyelectronicgear.foodlog
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -116,14 +117,17 @@ class WeightScreen(sealedActivity: SealedLightActivity) : CalScreen<Unit>(sealed
 
 fun oneDecimal(v: Double): String = String.format(Locale.US, "%.1f", v)
 
-/** Sunday-first month grid. Days with an entry get a dot underneath; today is underlined.
- * Days up to today can be tapped. */
+/**
+ * Sunday-first month grid; today is underlined. Days with an entry get a dot underneath, or a
+ * ring when the day is still ahead (planned). Days up to today can be tapped, and future days
+ * too with [allowFuture]. */
 @Composable
 fun MonthCalendar(
     month: YearMonth,
     today: LocalDate,
     hasEntry: (LocalDate) -> Boolean,
     onDayClick: (LocalDate) -> Unit,
+    allowFuture: Boolean = false,
 ) {
     val content = LightThemeTokens.colors.content
     Column(modifier = Modifier.fillMaxWidth().padding(end = 1f.gridUnitsAsDp())) {
@@ -163,7 +167,7 @@ fun MonthCalendar(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .let { m -> if (!date.isAfter(today)) m.lightClickable { onDayClick(date) } else m },
+                                    .let { m -> if (allowFuture || !date.isAfter(today)) m.lightClickable { onDayClick(date) } else m },
                             ) {
                                 LightText(
                                     text = dayNumber.toString(),
@@ -173,11 +177,15 @@ fun MonthCalendar(
                                     lighten = date.isAfter(today),
                                 )
                                 if (logged) {
+                                    val dot = Modifier
+                                        .padding(top = 0.1f.gridUnitsAsDp())
+                                        .size(0.3f.gridUnitsAsDp())
                                     Box(
-                                        modifier = Modifier
-                                            .padding(top = 0.1f.gridUnitsAsDp())
-                                            .size(0.3f.gridUnitsAsDp())
-                                            .background(content, CircleShape),
+                                        modifier = if (date.isAfter(today)) {
+                                            dot.border(0.06f.gridUnitsAsDp(), content, CircleShape)
+                                        } else {
+                                            dot.background(content, CircleShape)
+                                        },
                                     )
                                 }
                             }

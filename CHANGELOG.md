@@ -12,6 +12,25 @@ The version must match in `tool/lighttool.toml` (`versionName`) and
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-16
+
+`versionCode` 4. No changes to stored data, files or permissions.
+
+### Added
+- **Plan ahead:** the Daily log's › button now goes past today. Future days are marked
+  "Planned" and food can be added to them like any other day; planned food counts toward that
+  day's totals.
+- **Calendar in the Daily log:** MONTH shows a month grid; a dot marks days with food logged,
+  a ring days with food planned. Tap any day, past or future, to open it; DAY goes back.
+- "Tomorrow" as a day name.
+
+### Changed
+- Home's top bar shows today's date instead of "Food Log" and the version number.
+- The app name and version ("Food Log · Version 0.4.0") moved to the bottom of Goals & settings.
+- The Daily log's top-right button is now MONTH (adding food is done from each meal's
+  "+ Add to …" row).
+- Goals & settings privacy note now mentions barcode lookups too.
+
 ## [0.3.0] - 2026-12-15
 
 `versionCode` 3. A visual overhaul; no changes to stored data, files or permissions.

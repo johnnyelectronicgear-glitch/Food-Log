@@ -12,14 +12,21 @@ import com.thelightphone.sdk.ui.LightBarButton
 import com.thelightphone.sdk.ui.LightIcons
 import com.thelightphone.sdk.ui.gridUnitsAsDp
 import java.time.LocalDate
+import java.time.YearMonth
 
-/** Everything eaten on one day, grouped by meal. Tap an item to edit or delete it. */
+/**
+ * One day's food, grouped by meal; tap an item to edit or delete it. Works for any day: past
+ * days to look back, future days to plan ahead (marked "Planned"). MONTH shows a calendar to jump
+ * to a day: a dot marks days with food logged, a ring days with food planned.
+ */
 class DayLogScreen(
     sealedActivity: SealedLightActivity,
     initialDate: String,
 ) : CalScreen<Unit>(sealedActivity) {
 
     private var date by mutableStateOf(LocalDate.parse(initialDate))
+    private var calendar by mutableStateOf(false)
+    private var month by mutableStateOf(YearMonth.from(LocalDate.parse(initialDate)))
 
     @Composable
     override fun Content() {
@@ -29,23 +36,47 @@ class DayLogScreen(
         val total = data.totalOn(iso)
         val today = LocalDate.now()
 
+        if (calendar) {
+            val days = data.entries.map { it.date }.toSet()
+            CalPage(
+                title = "Daily log",
+                onBack = { goBack() },
+                rightButton = LightBarButton.Text(text = "DAY", onClick = { calendar = false }),
+                bottomItems = listOf(
+                    LightBarButton.LightIcon(icon = LightIcons.BACK, onClick = { month = month.minusMonths(1) }),
+                    LightBarButton.Text(text = "TODAY", onClick = { month = YearMonth.now() }),
+                    LightBarButton.LightIcon(icon = LightIcons.ARROW_RIGHT, onClick = { month = month.plusMonths(1) }),
+                ),
+            ) {
+                MonthCalendar(
+                    month = month,
+                    today = today,
+                    hasEntry = { day -> day.toString() in days },
+                    onDayClick = { day ->
+                        date = day
+                        calendar = false
+                    },
+                    allowFuture = true,
+                )
+                EmptyNote("Tap a day to open it. A dot means food logged, a ring means food planned.")
+            }
+            return
+        }
+
         CalPage(
             title = dayName(iso),
             onBack = { goBack() },
-            rightButton = LightBarButton.Text(text = "ADD", onClick = {
-                val meal = if (date == today) Meal.forTime() else Meal.SNACKS
-                navigateTo(screenFactory = { AddFoodScreen(it, iso, meal) })
+            rightButton = LightBarButton.Text(text = "MONTH", onClick = {
+                month = YearMonth.from(date)
+                calendar = true
             }),
             bottomItems = listOf(
                 LightBarButton.LightIcon(icon = LightIcons.BACK, onClick = { date = date.minusDays(1) }),
                 LightBarButton.Text(text = "TODAY", enabled = date != today, onClick = { date = today }),
-                LightBarButton.LightIcon(
-                    icon = LightIcons.ARROW_RIGHT,
-                    enabled = date.isBefore(today),
-                    onClick = { if (date.isBefore(today)) date = date.plusDays(1) },
-                ),
+                LightBarButton.LightIcon(icon = LightIcons.ARROW_RIGHT, onClick = { date = date.plusDays(1) }),
             ),
         ) {
+            if (date.isAfter(today)) SectionHeader("Planned · ${prettyDate(iso)}")
             ValueRow(
                 title = "${kcal(total.kcal)} kcal",
                 value = "of ${kcal(data.goals.kcal)}",

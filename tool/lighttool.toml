@@ -1,8 +1,8 @@
 [tool]
 id = "com.johnnyelectronicgear.foodlog"
 label = "Food Log"
-versionCode = 3
-versionName = "0.3.0"
+versionCode = 4
+versionName = "0.4.0"
 # INTERNET: only for "Search Open Food Facts" and looking up a scanned barcode. Everything else works offline.
 # CAMERA: only for scanning barcodes; the barcode is read on the phone and images are never saved or sent.
 permissions = ["android.permission.INTERNET", "android.permission.CAMERA"]

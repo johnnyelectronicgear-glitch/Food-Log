@@ -188,6 +188,7 @@ fun dayName(iso: String): String {
     return when (iso) {
         today.toString() -> "Today"
         today.minusDays(1).toString() -> "Yesterday"
+        today.plusDays(1).toString() -> "Tomorrow"
         else -> prettyDate(iso)
     }
 }

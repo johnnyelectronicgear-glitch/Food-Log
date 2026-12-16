@@ -44,9 +44,9 @@ starts before an earlier one, the earlier one is skipped, so only the newest sta
 | `HomeScreen.kt` | Today's totals with progress bars, and meals; runs pending imports on open |
 | `AddFoodScreens.kt` | `AddFoodScreen` (favorites, recent, filter), `OnlineResultsScreen`, `ManualFoodScreen` |
 | `AmountScreen.kt` | Serving, quantity and meal for a new or existing entry |
-| `DayLogScreen.kt` | One day's entries under all four meals (with "+ Add to …"), step back and forward through days |
-| `WeightScreen.kt` | Weight list and month calendar |
-| `GoalsScreen.kt` | Goals and settings |
+| `DayLogScreen.kt` | One day's entries under all four meals (with "+ Add to …"), any day past or future, plus a MONTH calendar to jump to a day |
+| `WeightScreen.kt` | Weight list and month calendar; also holds `MonthCalendar`, shared with the Daily log |
+| `GoalsScreen.kt` | Goals and settings; the app name and version are at the bottom |
 | `CommonScreens.kt` | Generic confirm and pick-one-option screens |
 
 ## Screen map
@@ -57,6 +57,7 @@ Home ──► Add food ──► (my foods) ───────────�
   │           ├──► Search Open Food Facts ──► Amount
   │           └──► Enter manually ──────────► Amount
   ├──► Daily log ──► tap entry ──► Amount (edit / delete)
+  │           ├──► MONTH (calendar) ──► tap a day ──► Daily log for that day
   │           └──► + Add to <meal> ──► Add food
   ├──► Weight
   └──► Goals & settings

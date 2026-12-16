@@ -1,9 +1,14 @@
 package com.johnnyelectronicgear.foodlog
 
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
 import com.thelightphone.sdk.SealedLightActivity
+import com.thelightphone.sdk.ui.LightText
+import com.thelightphone.sdk.ui.LightTextVariant
+import com.thelightphone.sdk.ui.gridUnitsAsDp
 
 /** Daily calorie and macro goals, set by hand, plus the tool's two settings. */
 class GoalsScreen(sealedActivity: SealedLightActivity) : CalScreen<Unit>(sealedActivity) {
@@ -51,8 +56,17 @@ class GoalsScreen(sealedActivity: SealedLightActivity) : CalScreen<Unit>(sealedA
             Divider()
             SectionHeader("Privacy")
             EmptyNote(
-                "Everything you log stays on this phone. The only thing that goes online is the words you " +
-                    "type when you tap \"Search Open Food Facts\", sent to openfoodfacts.org. No account, no tracking.",
+                "Everything you log stays on this phone. The only things that go online, to openfoodfacts.org, " +
+                    "are the words you type when you tap \"Search Open Food Facts\" and the number of a barcode " +
+                    "you scan that isn't saved yet. No account, no tracking.",
+            )
+
+            Divider()
+            LightText(
+                text = "Food Log · Version $CAL_VERSION",
+                variant = LightTextVariant.Fine,
+                lighten = true,
+                modifier = Modifier.padding(top = 0.5f.gridUnitsAsDp(), bottom = 1f.gridUnitsAsDp()),
             )
         }
     }

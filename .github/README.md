@@ -4,7 +4,7 @@ A calorie and macro tracker for the Light Phone III, built as a LightOS tool wit
 [Light SDK](https://github.com/lightphone/light-sdk). Written for one person's daily use first;
 it may be submitted to Light's public tool library later.
 
-- **Current version:** 0.3.0 (see [CHANGELOG](../CHANGELOG.md))
+- **Current version:** 0.4.0 (see [CHANGELOG](../CHANGELOG.md))
 - **Tool id:** `com.johnnyelectronicgear.foodlog` (locked once submitted to Light, so don't change it)
 - **Needs:** Light Phone III on LightOS 610 or newer, developer mode turned on
 - **Latest APK:** [`latest` release](https://github.com/johnnyelectronicgear-glitch/Food-Log/releases/tag/latest)
@@ -31,10 +31,13 @@ it may be submitted to Light's public tool library later.
   of solid foods depend on the food, so they're added once per food ("1 cup = 140 g") with
   **+ Add a serving or unit**. Each food remembers the unit used last.
 - **Daily log.** One day at a time: Breakfast, Lunch, Dinner and Snacks, each with its total,
-  separated by lines, and a "+ Add to …" row for that meal. Step back through earlier days; tap
-  an item to change its amount, serving or meal, or delete it.
+  separated by lines, and a "+ Add to …" row for that meal. Step back through earlier days or
+  ahead to plan future ones (marked "Planned"), or tap **MONTH** for a calendar: a dot marks days
+  with food logged, a ring days with food planned, and tapping a day opens it. Tap an item to
+  change its amount, serving or meal, or delete it.
 - **Goals & settings.** Daily calories, protein, carbs and fat, set by hand. Weight unit (lb / kg)
-  and whether food search tries US products first or goes straight to worldwide.
+  and whether food search tries US products first or goes straight to worldwide. The app's
+  version is shown at the bottom.
 - **Weight.** One weight per day, shown as a list (with change since the previous weigh-in) or a
   month calendar. Tap a day to add or change its weight.
 - **Export / import.** The Tool Manager offers CSV and Markdown copies of the log, weights and

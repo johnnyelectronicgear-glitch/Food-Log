@@ -3,6 +3,13 @@
 Short notes on why things are the way they are. Newest first. Add to this when making a choice
 someone would otherwise have to rediscover.
 
+### 2026-12-16 (0.4.0): Planned food is just food on a future day
+Johnny wanted to log ahead. A planned entry is an ordinary entry with a future date: no
+"planned" flag and no check-off, so it counts toward that day's totals and simply becomes
+history when the day arrives (default; Johnny can ask for a check-off later). The calendar
+draws a ring for future days with food and a dot for past ones. The Home bar shows the date;
+the app name and version live at the bottom of Goals & settings, per Johnny.
+
 ### 2026-12-15 (0.3.0): Progress bars, smaller calories, all four meals
 Johnny found the Title-size calorie number too big. Home now uses Heading size with thin
 progress bars for calories and each macro (Johnny picked bars over numbers only). The Daily log

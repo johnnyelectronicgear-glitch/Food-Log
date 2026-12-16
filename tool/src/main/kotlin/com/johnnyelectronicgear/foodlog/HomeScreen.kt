@@ -49,7 +49,7 @@ class HomeScreen(sealedActivity: SealedLightActivity) : CalScreen<Unit>(sealedAc
         val left = goals.kcal - total.kcal
 
         CalPage(
-            title = "Food Log  $CAL_VERSION",
+            title = prettyDate(today),
             onBack = null,
             bottomItems = listOf(
                 LightBarButton.Text(text = "ADD FOOD", onClick = {
@@ -106,7 +106,7 @@ class HomeScreen(sealedActivity: SealedLightActivity) : CalScreen<Unit>(sealedAc
             ValueRow(
                 title = "Daily log",
                 value = "›",
-                detail = "Today and earlier days",
+                detail = "Any day: look back or plan ahead",
                 onClick = { openLog(today) },
             )
             val lastWeight = data.weightsByDate.firstOrNull()
