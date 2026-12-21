@@ -4,7 +4,7 @@ A calorie and macro tracker for the Light Phone III, built as a LightOS tool wit
 [Light SDK](https://github.com/lightphone/light-sdk). Written for one person's daily use first;
 it may be submitted to Light's public tool library later.
 
-- **Current version:** 0.4.0 (see [CHANGELOG](../CHANGELOG.md))
+- **Current version:** 0.5.0 (see [CHANGELOG](../CHANGELOG.md))
 - **Tool id:** `com.johnnyelectronicgear.foodlog` (locked once submitted to Light, so don't change it)
 - **Needs:** Light Phone III on LightOS 610 or newer, developer mode turned on
 - **Latest APK:** [`latest` release](https://github.com/johnnyelectronicgear-glitch/Food-Log/releases/tag/latest)
@@ -18,7 +18,12 @@ it may be submitted to Light's public tool library later.
 ## What it does
 
 - **Home: today at a glance.** Calories eaten vs. goal with what's left, thin progress bars for
-  calories, protein, carbs and fat, and what's logged per meal. **ADD FOOD** is one tap away.
+  calories, protein, carbs and fat, a one-line fiber / sugar / sodium summary, and what's logged
+  per meal. **ADD FOOD** is one tap away; the gear (top right) opens Goals & settings.
+- **Top foods.** Tap Calories, Protein, Carbs or Fat on Home to see the day's foods ranked by how
+  much they gave, each with its share (%).
+- **More nutrients.** Fiber against a goal, sugar and sodium against limits, each with its own
+  top-foods list. Values come from Open Food Facts when the label lists them, or are typed in.
 - **Add food.** **Scan barcode** checks saved foods first, then Open Food Facts. Favorites (★)
   and recent foods come first and work offline. Typing filters them. **Search Open Food Facts**
   looks the food up online. **Enter manually** takes calories and macros typed in by hand (adding
@@ -35,7 +40,8 @@ it may be submitted to Light's public tool library later.
   ahead to plan future ones (marked "Planned"), or tap **MONTH** for a calendar: a dot marks days
   with food logged, a ring days with food planned, and tapping a day opens it. Tap an item to
   change its amount, serving or meal, or delete it.
-- **Goals & settings.** Daily calories, protein, carbs and fat, set by hand. Weight unit (lb / kg)
+- **Goals & settings.** Daily calories, protein, carbs and fat, a fiber goal and sugar and sodium
+  limits, set by hand. Weight unit (lb / kg)
   and whether food search tries US products first or goes straight to worldwide. The app's
   version is shown at the bottom.
 - **Weight.** One weight per day, shown as a list (with change since the previous weigh-in) or a

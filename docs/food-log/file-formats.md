@@ -30,6 +30,7 @@ Dates are `yyyy-mm-dd`.
 | `protein_g` | `27` | Total for the row |
 | `carbs_g` | `9` | Total for the row |
 | `fat_g` | `7.5` | Total for the row |
+| `fiber_g`, `sugar_g`, `sodium_mg` | `3`, `1.2`, `540` | Totals for the row. Added in 0.5.0; 0 for food logged earlier |
 
 ### weight.csv
 
@@ -49,6 +50,7 @@ Dates are `yyyy-mm-dd`.
 | `serving` | `1 medium (118 g)` | One row per serving size of the same food. A `100 g` or `100 ml` row is special: it holds what 100 g (ml) contains and turns on unit conversion |
 | `grams` | `118` | Weight of one serving in g (ml for drinks), if known. Added in 0.2.0; may be empty |
 | `calories`, `protein_g`, `carbs_g`, `fat_g` | `105`, `1.3`, `27`, `0.4` | For **one** serving |
+| `fiber_g`, `sugar_g`, `sodium_mg` | `3.1`, `14.4`, `1` | For **one** serving. Added in 0.5.0; sodium in milligrams |
 | `favorite` | `yes` | `yes` / `no` (also `y`, `true`, `1`, `★`) |
 
 ## Import (Tool Manager → Food Log → Import → Upload CSV)
@@ -87,7 +89,8 @@ The tool's own storage file (see [Data and privacy](data-and-privacy.md)). It's 
   "entries": [{ "id": 4, "date": "2026-12-15", "meal": "BREAKFAST", "foodId": 3,
                 "name": "Banana", "brand": "", "serving": { ... }, "quantity": 1.0 }],
   "weights": [{ "id": 5, "date": "2026-12-15", "value": 182.4, "unit": "LB" }],
-  "goals":    { "kcal": 2000.0, "protein": 150.0, "carbs": 200.0, "fat": 65.0 },
+  "goals":    { "kcal": 2000.0, "protein": 150.0, "carbs": 200.0, "fat": 65.0,
+                "fiber": 30.0, "sugar": 50.0, "sodium": 2300.0 },
   "settings": { "weightUnit": "LB", "usFirst": true },
   "nextId": 6
 }
@@ -105,3 +108,6 @@ Field notes (0.2.0):
 Each log entry keeps its own copy of the serving, so editing or deleting a saved food never
 changes past days. Unknown keys are ignored when reading, so adding a field with a default value
 is a safe change; renaming or removing one is not, because older data would load without it.
+
+Since 0.5.0 every `nutrients` / `per100` object can also hold `fiber`, `sugar` (grams) and
+`sodium` (milligrams); missing means 0.

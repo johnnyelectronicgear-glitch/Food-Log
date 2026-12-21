@@ -9,10 +9,12 @@ object Exports {
 
     val LOG_COLUMNS = listOf(
         "date", "meal", "food", "brand", "serving", "quantity", "calories", "protein_g", "carbs_g", "fat_g",
+        "fiber_g", "sugar_g", "sodium_mg",
     )
     val WEIGHT_COLUMNS = listOf("date", "weight", "unit")
     val FOOD_COLUMNS = listOf(
-        "food", "brand", "code", "serving", "grams", "calories", "protein_g", "carbs_g", "fat_g", "favorite",
+        "food", "brand", "code", "serving", "grams", "calories", "protein_g", "carbs_g", "fat_g",
+        "fiber_g", "sugar_g", "sodium_mg", "favorite",
     )
 
     fun files(data: CalData): Map<String, String> = mapOf(
@@ -35,6 +37,7 @@ object Exports {
                 listOf(
                     e.date, e.meal.label, e.name, e.brand, e.serving.label, e.quantity.trimmed(),
                     num(t.kcal), num(t.protein), num(t.carbs), num(t.fat),
+                    num(t.fiber), num(t.sugar), num(t.sodium),
                 ),
             )
         }
@@ -62,6 +65,7 @@ object Exports {
                     listOf(
                         f.name, f.brand, f.code, s.label, s.grams?.let { num(it) }.orEmpty(),
                         num(n.kcal), num(n.protein), num(n.carbs), num(n.fat),
+                        num(n.fiber), num(n.sugar), num(n.sodium),
                         if (f.favorite) "yes" else "no",
                     ),
                 )

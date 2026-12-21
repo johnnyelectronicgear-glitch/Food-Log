@@ -17,6 +17,8 @@ import androidx.compose.ui.text.style.TextAlign
 import com.thelightphone.sdk.InitialScreen
 import com.thelightphone.sdk.SealedLightActivity
 import com.thelightphone.sdk.ui.LightBarButton
+import com.thelightphone.sdk.ui.lightClickable
+import com.thelightphone.sdk.ui.LightIcons
 import com.thelightphone.sdk.ui.LightText
 import com.thelightphone.sdk.ui.LightTextVariant
 import com.thelightphone.sdk.ui.gridUnitsAsDp
@@ -51,6 +53,9 @@ class HomeScreen(sealedActivity: SealedLightActivity) : CalScreen<Unit>(sealedAc
         CalPage(
             title = prettyDate(today),
             onBack = null,
+            rightButton = LightBarButton.LightIcon(icon = LightIcons.SETTINGS, onClick = {
+                navigateTo(screenFactory = { GoalsScreen(it) })
+            }),
             bottomItems = listOf(
                 LightBarButton.Text(text = "ADD FOOD", onClick = {
                     navigateTo(screenFactory = { AddFoodScreen(it, today, Meal.forTime()) })
@@ -63,6 +68,7 @@ class HomeScreen(sealedActivity: SealedLightActivity) : CalScreen<Unit>(sealedAc
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .lightClickable { topFoods(today, Nutrient.CALORIES) }
                     .padding(end = 1f.gridUnitsAsDp(), top = 0.5f.gridUnitsAsDp()),
                 verticalAlignment = Alignment.Bottom,
             ) {
@@ -80,9 +86,23 @@ class HomeScreen(sealedActivity: SealedLightActivity) : CalScreen<Unit>(sealedAc
                 progressOf(total.kcal, goals.kcal),
                 modifier = Modifier.padding(end = 1f.gridUnitsAsDp(), top = 0.3f.gridUnitsAsDp(), bottom = 0.3f.gridUnitsAsDp()),
             )
-            GoalBar("Protein", total.protein.roundToInt().toString(), grams(goals.protein), progressOf(total.protein, goals.protein))
-            GoalBar("Carbs", total.carbs.roundToInt().toString(), grams(goals.carbs), progressOf(total.carbs, goals.carbs))
-            GoalBar("Fat", total.fat.roundToInt().toString(), grams(goals.fat), progressOf(total.fat, goals.fat))
+            listOf(Nutrient.PROTEIN, Nutrient.CARBS, Nutrient.FAT).forEach { n ->
+                GoalBar(
+                    label = "${n.label} ›",
+                    eaten = n.number(n.of(total)),
+                    goal = n.amount(n.goal(goals)),
+                    progress = progressOf(n.of(total), n.goal(goals)),
+                    onClick = { topFoods(today, n) },
+                )
+            }
+            ValueRow(
+                title = "More nutrients",
+                value = "›",
+                detail = "Fiber ${total.fiber.roundToInt()}/${grams(goals.fiber)} · " +
+                    "Sugar ${total.sugar.roundToInt()}/${grams(goals.sugar)} · " +
+                    "Sodium ${kcal(total.sodium)}/${kcal(goals.sodium)} mg",
+                onClick = { navigateTo(screenFactory = { MoreNutrientsScreen(it, today) }) },
+            )
 
             Divider(modifier = Modifier.padding(top = 0.5f.gridUnitsAsDp()))
             SectionHeader("Today")
@@ -116,13 +136,11 @@ class HomeScreen(sealedActivity: SealedLightActivity) : CalScreen<Unit>(sealedAc
                 detail = lastWeight?.let { dayName(it.date) } ?: "No weights logged yet",
                 onClick = { navigateTo(screenFactory = { WeightScreen(it) }) },
             )
-            ValueRow(
-                title = "Goals & settings",
-                value = "›",
-                detail = "${kcal(goals.kcal)} kcal · P ${grams(goals.protein)} · C ${grams(goals.carbs)} · F ${grams(goals.fat)}",
-                onClick = { navigateTo(screenFactory = { GoalsScreen(it) }) },
-            )
         }
+    }
+
+    private fun topFoods(date: String, nutrient: Nutrient) {
+        navigateTo(screenFactory = { TopFoodsScreen(it, date, nutrient) })
     }
 
     private fun openLog(date: String) {

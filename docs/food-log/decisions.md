@@ -3,6 +3,15 @@
 Short notes on why things are the way they are. Newest first. Add to this when making a choice
 someone would otherwise have to rediscover.
 
+### 2026-12-21 (0.5.0): Fiber, sugar, sodium; top foods; settings behind a gear
+Johnny asked for a separate way to track sodium, fiber and sugar: they get their own screen
+(More nutrients) with a one-line summary on Home, so Home stays about calories and macros.
+Fiber is a goal to reach; sugar and sodium are limits to stay under (defaults 30 g, 50 g,
+2,300 mg). Sugar is total sugars, the only figure Open Food Facts reliably has. Sodium falls back
+to salt ÷ 2.5. Old entries aren't backfilled (entries keep their own copy of nutrition), so they
+count as 0 and the screens say so. Top-foods lists merge the same food eaten twice that day.
+Goals & settings moved behind a gear icon on Home, per Johnny.
+
 ### 2026-12-16 (0.4.0): Planned food is just food on a future day
 Johnny wanted to log ahead. A planned entry is an ordinary entry with a future date: no
 "planned" flag and no check-off, so it counts toward that day's totals and simply becomes

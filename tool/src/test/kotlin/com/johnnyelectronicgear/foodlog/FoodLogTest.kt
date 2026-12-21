@@ -83,7 +83,7 @@ class FoodLogTest {
               {"code":"1","product_name":"No calories listed","nutriments":{"proteins_100g":1}},
               {"code":"2","product_name":"Juice","brands":"Tropicana, PepsiCo","serving_quantity":"240",
                "serving_quantity_unit":"ml","serving_size":"1 cup",
-               "nutriments":{"energy-kj_100g":188.28,"carbohydrates_100g":10.4}}
+               "nutriments":{"energy-kj_100g":188.28,"carbohydrates_100g":10.4,"sugars_100g":9,"salt_100g":0.025}}
             ],"count":3,"page_count":1}
         """.trimIndent()
         val products = OpenFoodFacts.parseSearch(body)
@@ -107,6 +107,8 @@ class FoodLogTest {
         assertEquals("1 cup (240 ml)", juice.firstServing.label)
         assertEquals("ml", juice.baseUnit)
         assertEquals(45.0, juice.per100.kcal, 0.01)
+        assertEquals(9.0, juice.per100.sugar, 0.001)
+        assertEquals(10.0, juice.per100.sodium, 0.001) // from salt: 0.025 g / 2.5 = 10 mg
         val cup = juice.toFood(1).portions().first { it.label == "cup" }
         assertEquals(106.5, cup.nutrients.kcal, 0.1)
     }
@@ -210,5 +212,30 @@ class FoodLogTest {
         assertNull(OpenFoodFacts.parseProductResponse("""{"status":0,"status_verbose":"product not found"}""", "1"))
         assertTrue(OpenFoodFacts.productUrl("0041570054161").startsWith("https://world.openfoodfacts.org/api/v2/product/0041570054161.json?fields="))
         assertTrue(CalRepository.sameBarcode("041570054161", "0041570054161"))
+    }
+
+    @Test
+    fun fiberSugarAndSodiumRoundTripThroughCsv() {
+        val bar = Serving("1 bar", Nutrients(200.0, 10.0, 25.0, 7.0, fiber = 5.0, sugar = 12.0, sodium = 180.0))
+        val data = CalData(
+            foods = listOf(Food(1, "Bar", servings = listOf(bar))),
+            entries = listOf(FoodEntry(2, "2026-12-20", Meal.SNACKS, 1, "Bar", "", bar, 2.0)),
+        )
+        val log = Imports.importCsv(CalData(), Exports.logCsv(data)).data.entries.single()
+        assertEquals(10.0, log.total.fiber, 0.01)
+        assertEquals(24.0, log.total.sugar, 0.01)
+        assertEquals(360.0, log.total.sodium, 0.01)
+        val food = Imports.importCsv(CalData(), Exports.foodsCsv(data)).data.foods.single()
+        assertEquals(180.0, food.servings.single().nutrients.sodium, 0.01)
+    }
+
+    @Test
+    fun nutrientsReadTheirGoals() {
+        val total = Nutrients(1240.0, 82.0, 120.0, 40.0, 12.0, 41.0, 1850.0)
+        assertEquals(1850.0, Nutrient.SODIUM.of(total))
+        assertEquals(2300.0, Nutrient.SODIUM.goal(Goals()))
+        assertEquals("1,850 mg", Nutrient.SODIUM.amount(1850.0))
+        assertTrue(Nutrient.SUGAR.isLimit)
+        assertEquals(30.0, Nutrient.FIBER.goal(Goals()))
     }
 }

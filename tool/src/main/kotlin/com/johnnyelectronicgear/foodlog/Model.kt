@@ -30,16 +30,28 @@ data class CalData(
     val weightsByDate: List<WeightEntry> get() = weights.sortedByDescending { it.date }
 }
 
-/** Calories (kcal) and grams of protein, carbs and fat. */
+/**
+ * Calories (kcal); grams of protein, carbs, fat, fiber and sugar; milligrams of sodium. Fiber,
+ * sugar and sodium were added in 0.5.0, so food saved earlier has them as 0.
+ */
 @Serializable
 data class Nutrients(
     val kcal: Double = 0.0,
     val protein: Double = 0.0,
     val carbs: Double = 0.0,
     val fat: Double = 0.0,
+    val fiber: Double = 0.0,
+    val sugar: Double = 0.0,
+    /** milligrams */
+    val sodium: Double = 0.0,
 ) {
-    operator fun plus(o: Nutrients) = Nutrients(kcal + o.kcal, protein + o.protein, carbs + o.carbs, fat + o.fat)
-    operator fun times(q: Double) = Nutrients(kcal * q, protein * q, carbs * q, fat * q)
+    operator fun plus(o: Nutrients) = Nutrients(
+        kcal + o.kcal, protein + o.protein, carbs + o.carbs, fat + o.fat,
+        fiber + o.fiber, sugar + o.sugar, sodium + o.sodium,
+    )
+    operator fun times(q: Double) = Nutrients(
+        kcal * q, protein * q, carbs * q, fat * q, fiber * q, sugar * q, sodium * q,
+    )
     operator fun div(q: Double) = if (q == 0.0) this else times(1.0 / q)
 
     fun macrosLine(): String = "P ${grams(protein)} · C ${grams(carbs)} · F ${grams(fat)}"
@@ -191,7 +203,53 @@ data class Goals(
     val protein: Double = 150.0,
     val carbs: Double = 200.0,
     val fat: Double = 65.0,
+    /** a target to reach */
+    val fiber: Double = 30.0,
+    /** a limit to stay under (grams) */
+    val sugar: Double = 50.0,
+    /** a limit to stay under (milligrams) */
+    val sodium: Double = 2300.0,
 )
+
+/** Everything the tool tracks, with how to read it from [Nutrients] and [Goals]. */
+enum class Nutrient(val label: String, val unit: String, val isLimit: Boolean) {
+    CALORIES("Calories", "kcal", false),
+    PROTEIN("Protein", "g", false),
+    CARBS("Carbs", "g", false),
+    FAT("Fat", "g", false),
+    FIBER("Fiber", "g", false),
+    SUGAR("Sugar", "g", true),
+    SODIUM("Sodium", "mg", true);
+
+    fun of(n: Nutrients): Double = when (this) {
+        CALORIES -> n.kcal
+        PROTEIN -> n.protein
+        CARBS -> n.carbs
+        FAT -> n.fat
+        FIBER -> n.fiber
+        SUGAR -> n.sugar
+        SODIUM -> n.sodium
+    }
+
+    fun goal(g: Goals): Double = when (this) {
+        CALORIES -> g.kcal
+        PROTEIN -> g.protein
+        CARBS -> g.carbs
+        FAT -> g.fat
+        FIBER -> g.fiber
+        SUGAR -> g.sugar
+        SODIUM -> g.sodium
+    }
+
+    /** "1,240", "82" */
+    fun number(v: Double): String = kcal(v)
+
+    /** "82 g", "1,850 mg", "1,240 kcal" */
+    fun amount(v: Double): String = "${number(v)} $unit"
+
+    /** added in 0.5.0: older food counts as 0 */
+    val isNew: Boolean get() = this == FIBER || this == SUGAR || this == SODIUM
+}
 
 @Serializable
 data class Settings(

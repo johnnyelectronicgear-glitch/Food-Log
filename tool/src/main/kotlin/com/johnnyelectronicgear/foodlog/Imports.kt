@@ -163,6 +163,9 @@ object Imports {
         protein = r.n("protein_g", "protein"),
         carbs = r.n("carbs_g", "carbs", "carbohydrates"),
         fat = r.n("fat_g", "fat"),
+        fiber = r.n("fiber_g", "fiber", "fibre_g"),
+        sugar = r.n("sugar_g", "sugars_g", "sugar"),
+        sodium = r.n("sodium_mg", "sodium"),
     )
 
     /** RFC 4180 CSV: quoted fields, doubled quotes, newlines inside quotes */

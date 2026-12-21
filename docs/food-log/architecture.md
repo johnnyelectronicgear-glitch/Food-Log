@@ -41,7 +41,8 @@ starts before an earlier one, the earlier one is skipped, so only the newest sta
 | `Version.kt` | `CAL_VERSION`, shown in the header; must match `lighttool.toml` |
 | `Ui.kt` | `CalScreen` base class (gives each screen `repo`, text/number prompts), page layout (`CalPage`), date helpers |
 | `Components.kt` | The shared look: `Divider`, `ValueRow` (text left, number right), `SectionHeader`, `GoalBar` / `ThinBar` progress bars |
-| `HomeScreen.kt` | Today's totals with progress bars, and meals; runs pending imports on open |
+| `HomeScreen.kt` | Today's totals with progress bars (tap one for its top foods), fiber/sugar/sodium summary, meals, gear to settings; runs pending imports on open |
+| `NutrientScreens.kt` | `TopFoodsScreen` (a day's foods ranked by one nutrient, with share) and `MoreNutrientsScreen` (fiber, sugar, sodium) |
 | `AddFoodScreens.kt` | `AddFoodScreen` (favorites, recent, filter), `OnlineResultsScreen`, `ManualFoodScreen` |
 | `AmountScreen.kt` | Serving, quantity and meal for a new or existing entry |
 | `DayLogScreen.kt` | One day's entries under all four meals (with "+ Add to …"), any day past or future, plus a MONTH calendar to jump to a day |
@@ -59,8 +60,10 @@ Home ──► Add food ──► (my foods) ───────────�
   ├──► Daily log ──► tap entry ──► Amount (edit / delete)
   │           ├──► MONTH (calendar) ──► tap a day ──► Daily log for that day
   │           └──► + Add to <meal> ──► Add food
+  ├──► Calories / Protein / Carbs / Fat ──► Top foods
+  ├──► More nutrients ──► Fiber / Sugar / Sodium ──► Top foods
   ├──► Weight
-  └──► Goals & settings
+  └──► ⚙ (top right) ──► Goals & settings
 ```
 
 Navigation uses the SDK's `navigateTo`; LightOS provides the back button.

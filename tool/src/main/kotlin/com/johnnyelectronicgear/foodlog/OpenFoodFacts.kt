@@ -177,6 +177,10 @@ object OpenFoodFacts {
             protein = n.num("proteins_100g") ?: 0.0,
             carbs = n.num("carbohydrates_100g") ?: 0.0,
             fat = n.num("fat_100g") ?: 0.0,
+            fiber = n.num("fiber_100g") ?: 0.0,
+            sugar = n.num("sugars_100g") ?: 0.0,
+            // grams -> milligrams; labels without sodium often list salt (salt = sodium × 2.5)
+            sodium = (n.num("sodium_100g") ?: n.num("salt_100g")?.let { it / 2.5 })?.let { it * 1000.0 } ?: 0.0,
         )
     }
 

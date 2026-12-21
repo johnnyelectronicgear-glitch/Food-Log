@@ -236,6 +236,9 @@ class ManualFoodScreen(
     private var protein by mutableStateOf<Double?>(null)
     private var carbs by mutableStateOf<Double?>(null)
     private var fat by mutableStateOf<Double?>(null)
+    private var fiber by mutableStateOf<Double?>(null)
+    private var sugar by mutableStateOf<Double?>(null)
+    private var sodium by mutableStateOf<Double?>(null)
     private var message by mutableStateOf<String?>(null)
     /** set once saved, so coming back here and tapping NEXT again doesn't save a second copy */
     private var savedId: Long? = null
@@ -262,6 +265,9 @@ class ManualFoodScreen(
             FieldRow("Protein", protein?.trimmed().orEmpty(), "grams") { askNumber("Protein (g)", protein) { protein = it } }
             FieldRow("Carbs", carbs?.trimmed().orEmpty(), "grams") { askNumber("Carbs (g)", carbs) { carbs = it } }
             FieldRow("Fat", fat?.trimmed().orEmpty(), "grams") { askNumber("Fat (g)", fat) { fat = it } }
+            FieldRow("Fiber", fiber?.trimmed().orEmpty(), "grams, optional") { askNumber("Fiber (g)", fiber) { fiber = it } }
+            FieldRow("Sugar", sugar?.trimmed().orEmpty(), "grams, optional") { askNumber("Sugar (g)", sugar) { sugar = it } }
+            FieldRow("Sodium", sodium?.trimmed().orEmpty(), "mg, optional") { askNumber("Sodium (mg)", sodium) { sodium = it } }
             EmptyNote(
                 "Saved on your phone so you can pick it again later. With the serving weight, " +
                     "you can also log it in g, oz, lb or kg.",
@@ -281,7 +287,10 @@ class ManualFoodScreen(
             brand = brand.trim(),
             serving = Serving(
                 serving.ifBlank { "1 serving" },
-                Nutrients(kcal, protein ?: 0.0, carbs ?: 0.0, fat ?: 0.0),
+                Nutrients(
+                    kcal, protein ?: 0.0, carbs ?: 0.0, fat ?: 0.0,
+                    fiber = fiber ?: 0.0, sugar = sugar ?: 0.0, sodium = sodium ?: 0.0,
+                ),
             ),
             servingGrams = servingGrams,
             code = code,

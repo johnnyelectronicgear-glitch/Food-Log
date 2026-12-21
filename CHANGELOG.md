@@ -12,6 +12,26 @@ The version must match in `tool/lighttool.toml` (`versionName`) and
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-21
+
+`versionCode` 5. Stored data gains new fields with defaults; nothing to migrate.
+
+### Added
+- **Fiber, sugar and sodium.** Read from Open Food Facts (`fiber_100g`, `sugars_100g`,
+  `sodium_100g`, or salt ÷ 2.5 when sodium is missing) and from three optional fields in manual
+  entry. Food logged before 0.5.0 counts as 0.
+- **More nutrients** screen (from Home): fiber vs. goal, sugar and sodium vs. limits, with
+  progress bars and "over" past a limit. Home shows a one-line summary.
+- **Top foods** screen: tap Calories, Protein, Carbs or Fat on Home (or Fiber, Sugar, Sodium on
+  More nutrients) to see that day's foods ranked by how much they gave, with each one's share.
+  The same food eaten twice that day is one line.
+- Goals & settings: fiber goal (default 30 g), sugar limit (50 g) and sodium limit (2,300 mg).
+- CSV: `fiber_g`, `sugar_g`, `sodium_mg` columns in `food-log.csv` and `foods.csv`.
+
+### Changed
+- Goals & settings opens from a gear icon in Home's top-right corner; the link at the bottom
+  of Home is gone.
+
 ## [0.4.0] - 2026-12-16
 
 `versionCode` 4. No changes to stored data, files or permissions.

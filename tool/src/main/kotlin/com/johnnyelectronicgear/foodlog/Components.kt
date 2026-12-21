@@ -102,8 +102,13 @@ fun SectionHeader(text: String, value: String = "", onClick: (() -> Unit)? = nul
  * past the goal it stays full and the line reads "over".
  */
 @Composable
-fun GoalBar(label: String, eaten: String, goal: String, progress: Float) {
-    Column(modifier = Modifier.fillMaxWidth().padding(end = 1f.gridUnitsAsDp(), top = 0.35f.gridUnitsAsDp())) {
+fun GoalBar(label: String, eaten: String, goal: String, progress: Float, onClick: (() -> Unit)? = null) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .let { m -> if (onClick != null) m.lightClickable(onClick = onClick) else m }
+            .padding(end = 1f.gridUnitsAsDp(), top = 0.35f.gridUnitsAsDp()),
+    ) {
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             LightText(text = label, variant = LightTextVariant.Detail, modifier = Modifier.weight(1f))
             LightText(text = "$eaten / $goal", variant = LightTextVariant.Detail, align = TextAlign.End)

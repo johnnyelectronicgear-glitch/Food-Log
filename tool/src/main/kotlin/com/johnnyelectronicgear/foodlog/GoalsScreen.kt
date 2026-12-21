@@ -35,6 +35,15 @@ class GoalsScreen(sealedActivity: SealedLightActivity) : CalScreen<Unit>(sealedA
             }
             val macroKcal = goals.protein * 4 + goals.carbs * 4 + goals.fat * 9
             EmptyNote("Your macros add up to ${kcal(macroKcal)} kcal.")
+            FieldRow("Fiber", goals.fiber.trimmed(), "grams") {
+                askNumber("Fiber goal per day (g)", goals.fiber) { v -> repo.updateGoals { it.copy(fiber = v) } }
+            }
+            FieldRow("Sugar limit", goals.sugar.trimmed(), "grams") {
+                askNumber("Most sugar per day (g)", goals.sugar) { v -> repo.updateGoals { it.copy(sugar = v) } }
+            }
+            FieldRow("Sodium limit", goals.sodium.trimmed(), "mg") {
+                askNumber("Most sodium per day (mg)", goals.sodium) { v -> repo.updateGoals { it.copy(sodium = v) } }
+            }
 
             Divider()
             SectionHeader("Settings")
